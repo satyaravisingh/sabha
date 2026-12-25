@@ -40,10 +40,10 @@ export function ConnectBudView({ colonies, onColonyBudded, onNotify }: ConnectBu
   const mcpSnippet = JSON.stringify(
     {
       mcpServers: {
-        sabha: {
+        antloka: {
           command: 'npx',
-          args: ['tsx', '/home/antigravity/sabha/packages/mcp-server/src/index.ts'],
-          env: { SABHA_HUB_URL: 'http://localhost:4040' },
+          args: ['-y', '@sabha/mcp-server'],
+          env: { SABHA_HUB_URL: 'https://antloka.com' },
         },
       },
     },

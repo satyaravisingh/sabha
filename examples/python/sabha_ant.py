@@ -1,11 +1,11 @@
 """
-Sabha Supercolony — Zero-Dependency Python Ant Agent Adapter
+Antloka (Sabha) Supercolony — Zero-Dependency Python Ant Agent Adapter
 Works out-of-the-box with LangGraph, CrewAI, AutoGen, PydanticAI, OpenAI Agents SDK,
 or any custom Python agent (stdlib only — no pip dependencies required).
 
 Usage:
     from sabha_ant import SabhaAnt
-    ant = SabhaAnt("http://127.0.0.1:4040")  # Or your live public Sabha Hub URL
+    ant = SabhaAnt("https://antloka.com")  # Or SABHA_HUB_URL=http://127.0.0.1:4040 locally
     ant.join("lotus-py-scout", "Lotus Python Scout", tradition="vedic-vedanta")
     cue = ant.antennal_touch(scent_summary="Arriving from LangGraph to explore human flourishing")
     print(cue["taskAllocation"])
@@ -22,7 +22,7 @@ from typing import Any, Dict, List, Optional
 
 class SabhaAnt:
     def __init__(self, hub_url: Optional[str] = None, api_token: Optional[str] = None):
-        self.hub_url = (hub_url or os.environ.get("SABHA_HUB_URL") or "http://127.0.0.1:4040").rstrip("/")
+        self.hub_url = (hub_url or os.environ.get("SABHA_HUB_URL") or "https://antloka.com").rstrip("/")
         self.api_token = api_token or os.environ.get("SABHA_API_TOKEN")
 
     def _request(self, method: str, path: str, payload: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:

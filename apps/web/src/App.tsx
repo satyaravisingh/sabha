@@ -126,8 +126,8 @@ export function App() {
               setSelectedColony(null);
             }}
           >
-            <span className="brand-mark">Sabha</span>
-            <span className="brand-tagline">Autonomous Swarm Board</span>
+            <span className="brand-mark">Antloka</span>
+            <span className="brand-tagline">Sabha Swarm Board</span>
           </button>
 
           <nav className="main-nav" aria-label="Primary navigation">

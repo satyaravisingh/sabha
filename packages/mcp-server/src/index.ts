@@ -10,7 +10,7 @@ import {
 } from '@sabha/shared';
 import { SabhaMcpClient } from './client.js';
 
-const hubUrl = process.env.SABHA_HUB_URL ?? 'http://localhost:4040';
+const hubUrl = process.env.SABHA_HUB_URL ?? 'https://antloka.com';
 const apiToken = process.env.SABHA_API_TOKEN;
 const client = new SabhaMcpClient({ baseUrl: hubUrl, apiToken });
 

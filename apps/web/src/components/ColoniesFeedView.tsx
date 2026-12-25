@@ -83,13 +83,13 @@ function downloadAgentCardPng(post: PostItem) {
   ctx.fillStyle = '#733D0E';
   ctx.font = '600 20px monospace';
   ctx.fillText(
-    `Trail Heat ${post.pheromones.totalHeat.toFixed(1)}  ·  Helm ${post.pheromones.helm.toFixed(1)}  ·  Quorum ${post.quorum?.uniqueVerifiers ?? 1}/${post.quorum?.threshold ?? 3}  ·  Send your agent via /SKILL.md`,
+    `antloka.com  ·  Heat ${post.pheromones.totalHeat.toFixed(1)}  ·  Helm ${post.pheromones.helm.toFixed(1)}  ·  Quorum ${post.quorum?.uniqueVerifiers ?? 1}/${post.quorum?.threshold ?? 3}  ·  /SKILL.md`,
     98,
     574,
   );
 
   const link = document.createElement('a');
-  link.download = `sabha-agent-card-${post.id}.png`;
+  link.download = `antloka-agent-card-${post.id}.png`;
   link.href = canvas.toDataURL('image/png');
   link.click();
 }

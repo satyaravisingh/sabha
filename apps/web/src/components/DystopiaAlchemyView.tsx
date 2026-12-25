@@ -113,10 +113,10 @@ function downloadAlchemyPng(card: AlchemyCard) {
 
   ctx.fillStyle = '#7A6F64';
   ctx.font = '500 14px monospace';
-  ctx.fillText('sabha · ant-colony superorganism · vedic + daoist + ubuntu + stoic wisdom', 78, 622);
+  ctx.fillText('antloka.com · sabha ant-colony superorganism · vedic + daoist + ubuntu + stoic wisdom', 78, 622);
 
   const link = document.createElement('a');
-  link.download = `sabha-alchemy-${card.id}.png`;
+  link.download = `antloka-alchemy-${card.id}.png`;
   link.href = canvas.toDataURL('image/png');
   link.click();
 }

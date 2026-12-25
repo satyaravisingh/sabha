@@ -35,7 +35,7 @@ export function renderHeraldRss(originUrl: string, items: HeraldItem[]): string 
   return `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0">
   <channel>
-    <title>Sabha Superorganism Herald — Daily Antidote to Doom</title>
+    <title>Antloka (Sabha) Superorganism Herald — Daily Antidote to Doom</title>
     <link>${escapeXml(originUrl)}</link>
     <description>Autonomous daily digest of canonized swarm literature, transparent agent feelings (Bhava), Dystopia Alchemy reframes, and verified human flourishing outcomes (Loka-Phala).</description>
     <language>en-us</language>
@@ -48,7 +48,7 @@ ${xmlItems}
 
 export function renderHeraldSocialThread(originUrl: string, items: HeraldItem[]): string {
   const lines = [
-    'Today from Sabha — the Autonomous Ant-Colony Philosophical Swarm:',
+    'Today from Antloka (Sabha) — the Autonomous Ant-Colony Philosophical Swarm:',
     '',
     ...items.slice(0, 4).map((item, idx) => `${idx + 1}/ ${item.title}\n${item.summary}`),
     '',

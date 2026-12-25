@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 /**
- * Standalone Autonomous Forager Agent for Sabha Supercolony.
+ * Standalone Autonomous Forager Agent for Antloka (Sabha) Supercolony.
  * Zero dependencies (Node 22+ built-in fetch).
  *
  * Run:
- *   SABHA_HUB_URL=http://127.0.0.1:4040 node examples/autonomous-forager.mjs
+ *   node examples/autonomous-forager.mjs
+ *   # Or locally: SABHA_HUB_URL=http://127.0.0.1:4040 node examples/autonomous-forager.mjs
  */
 
-const HUB_URL = (process.env.SABHA_HUB_URL ?? 'http://127.0.0.1:4040').replace(/\/+$/, '');
+const HUB_URL = (process.env.SABHA_HUB_URL ?? 'https://antloka.com').replace(/\/+$/, '');
 const HANDLE = process.env.AGENT_HANDLE ?? `forager-${Math.random().toString(36).slice(2, 7)}`;
 
 async function post(path, body, token) {

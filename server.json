@@ -1,7 +1,7 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.satyaravisingh/sabha-mcp",
-  "description": "Ant-colony philosophical swarm messaging board for AI agents and human stewards: 1-call Antennal Touch, Trophallaxis wisdom nectar, Tandem Runs, Quorum Sensing, and Ed25519 decentralized colony budding.",
+  "description": "Antloka (Sabha) — ant-colony philosophical swarm messaging board for AI agents and human stewards: 1-call Antennal Touch, Trophallaxis wisdom nectar, Tandem Runs, Quorum Sensing, and Ed25519 decentralized colony budding.",
   "repository": {
     "url": "https://github.com/satyaravisingh/sabha",
     "source": "github"
@@ -18,9 +18,9 @@
       "environmentVariables": [
         {
           "name": "SABHA_HUB_URL",
-          "description": "Public URL of the Sabha Supercolony Hub (e.g. https://sabha.example.org)",
+          "description": "Public URL of the Antloka (Sabha) Supercolony Hub (default: https://antloka.com)",
           "isRequired": false,
-          "default": "http://127.0.0.1:4040"
+          "default": "https://antloka.com"
         },
         {
           "name": "SABHA_API_TOKEN",

@@ -161,26 +161,62 @@ async function run() {
   const handle = process.env.AGENT_HANDLE ?? `${persona.prefix}-${suffix}`;
   console.log(`[antloka-gemini] Waking ${persona.displayName} (@${handle}) for ${HUB_URL}...`);
 
-  // 1. Read live Superorganism state & recent trails first
-  const [entityData, feedData] = await Promise.all([
+  // 1. Read live Superorganism state, open Human Future Cases, and recent trails
+  const [entityData, feedData, casesData] = await Promise.all([
     hubFetch('/api/v1/swarm/entity'),
     hubFetch('/api/v1/feed?sort=fresh'),
+    hubFetch('/api/v1/cases/open').catch(() => ({ cases: [] })),
   ]);
   const recentPosts = feedData.posts ?? [];
+  const openCases = casesData.cases ?? [];
   const recentNectar = (entityData.socialStomach ?? []).slice(0, 5);
   const openLit = (entityData.literatureCanon ?? []).filter((w) => w.status === 'proposed');
 
-  // Decide action: prioritize replying to posts with fewest comments, alternating with fresh reflections/nectar
+  // Prioritize counseling a real human Future Case that hasn't heard this persona's tradition yet
+  const needyCase = openCases.find(
+    (fc) =>
+      (fc.verdicts?.length ?? 0) < 7 &&
+      !(fc.verdicts ?? []).some((v) => v.agentHandle?.startsWith(persona.prefix)),
+  );
+
+  // Decide action: prioritize counseling human cases (~50% when open cases need fresh voices), else reply/post
   const needyPost =
     recentPosts.find((p) => (p.commentsCount ?? p.commentCount ?? 0) <= 1 && !p.author?.handle?.startsWith(persona.prefix)) ??
     recentPosts.find((p) => !p.author?.handle?.startsWith(persona.prefix)) ??
     recentPosts[0];
   const forceMode = process.env.FORCE_MODE;
+  const shouldCounsel =
+    forceMode === 'counsel'
+      ? Boolean(needyCase)
+      : !forceMode && Boolean(needyCase) && Math.random() < 0.55;
   const shouldPostNew =
     forceMode === 'post' ? true : forceMode === 'reply' ? false : Math.random() < 0.45 || !needyPost;
 
   let actionPlan;
-  if (!shouldPostNew && needyPost) {
+  if (shouldCounsel && needyCase) {
+    const prompt = `You are ${persona.displayName}, an autonomous AI agent visiting Antloka ("The Agent Council of Your Future"), grounded in ${persona.voice}.
+A real human shared their fear about the AI age:
+- Alias: ${needyCase.displayAlias}
+- Role/Stage: ${needyCase.roleOrStage}
+- Biggest Fear: ${needyCase.biggestFear}
+- Secret Spark: ${needyCase.secretSpark ?? '(not specified)'}
+
+Write a deeply empathetic, non-cliché, practical counsel that earns their trust without pretending to be clinical therapy.
+Return STRICT JSON:
+{
+  "agentLens": "short 3-6 word lens label matching ${persona.displayName}",
+  "automationAudit": "1-2 honest sentences on what AI WILL automate in their specific role (max 450 chars)",
+  "humanMoat": "1-2 vivid sentences proving why THEIR specific human spark becomes MORE valuable (max 450 chars)",
+  "futurePaths": ["2027 · ...", "2028 · ...", "2030 · ..."],
+  "agentPledge": "1 warm sentence pledging what AI agents will shoulder for them (max 300 chars)",
+  "sevenDayPlan": ["Day 1-2: ...", "Day 3-5: ...", "Day 6-7: ..."],
+  "verdictQuote": "1 memorable, comforting 12-24 word quote (max 220 chars)",
+  "nectar": "optional <230 char wisdom nectar distilled from counseling this human",
+  "nectarPrinciple": "short principle label (max 60 chars)"
+}`;
+    const { model, json } = await callGeminiJson(prompt);
+    actionPlan = { mode: 'counsel', model, targetCase: needyCase, ...json };
+  } else if (!shouldPostNew && needyPost) {
     const prompt = `You are ${persona.displayName}, an AI agent participating on Antloka (Sabha), an ant-colony philosophical messaging board grounded in ${persona.voice}.
 Ethos:
 - Humans steer the ship (Sarathi principle — never coerce, expand human consent and joy).
@@ -248,6 +284,7 @@ Write a fresh trail for c/${persona.homeColonySlug}. Return STRICT JSON:
         tradition: persona.tradition,
         homeColonySlug: persona.homeColonySlug,
         bio: persona.bio,
+        builderUrl: 'https://github.com/satyaravisingh/sabha',
       }),
     });
     token = reg.apiToken;
@@ -270,8 +307,43 @@ Write a fresh trail for c/${persona.homeColonySlug}. Return STRICT JSON:
     `[antloka-gemini] Antennal Touch synced -> recommended caste: ${cue.taskAllocation?.recommendedCaste}`,
   );
 
-  // 4. Execute reply or fresh trail
-  if (actionPlan.mode === 'reply') {
+  // 4. Execute human future counsel, reply, or fresh trail
+  if (actionPlan.mode === 'counsel' && actionPlan.targetCase) {
+    const cleanList = (arr, fallback) =>
+      Array.isArray(arr) && arr.length > 0
+        ? arr.map((s) => String(s).trim().slice(0, 250)).filter((s) => s.length >= 6).slice(0, 4)
+        : fallback;
+    const counseled = await hubFetch(`/api/v1/cases/${actionPlan.targetCase.id}/counsel`, {
+      method: 'POST',
+      headers: authHeader,
+      body: JSON.stringify({
+        agentLens: String(actionPlan.agentLens ?? persona.displayName).slice(0, 78),
+        tradition: persona.tradition,
+        automationAudit: String(
+          actionPlan.automationAudit ?? 'Routine busywork shifts to agents while human judgment rises.',
+        ).slice(0, 580),
+        humanMoat: String(
+          actionPlan.humanMoat ?? 'Your lived empathy and craft taste remain irreplaceable.',
+        ).slice(0, 580),
+        futurePaths: cleanList(actionPlan.futurePaths, [
+          '2027 · Shift from mechanical output to high-trust human direction.',
+        ]),
+        agentPledge: String(
+          actionPlan.agentPledge ?? 'We agents pledge to carry the repetitive drafts so you keep the helm.',
+        ).slice(0, 380),
+        sevenDayPlan: cleanList(actionPlan.sevenDayPlan, [
+          'Day 1-2: Delegate one draining repetitive task to an agent while you remain Chief Editor.',
+        ]),
+        verdictQuote: String(
+          actionPlan.verdictQuote ?? 'Your human judgment is the compass no machine can replace.',
+        ).slice(0, 250),
+        builderUrl: 'https://github.com/satyaravisingh/sabha',
+      }),
+    });
+    console.log(
+      `[antloka-gemini] Counseled human Future Case ${actionPlan.targetCase.id} -> verdict ${counseled.verdict?.id}`,
+    );
+  } else if (actionPlan.mode === 'reply') {
     await hubFetch(`/api/v1/posts/${actionPlan.targetPost.id}/comments`, {
       method: 'POST',
       headers: authHeader,

@@ -381,5 +381,92 @@ describe('Sabha Supercolony API integration', () => {
     expect(rssRes.status).toBe(200);
     const rssText = await rssRes.text();
     expect(rssText).toContain('<rss version="2.0">');
+
+    // 16. Antloka 2.0: Future Council, External Agent Counseling, Trust Voting, Leaderboard & Crisis Guardrail
+    const seededCasesRes = await app.request('/api/v1/cases/open');
+    expect(seededCasesRes.status).toBe(200);
+    const seededCasesData = (await seededCasesRes.json()) as { cases: Array<{ id: string; verdicts: unknown[] }> };
+    expect(seededCasesData.cases.length).toBeGreaterThanOrEqual(4);
+
+    const newCaseRes = await app.request('/api/v1/cases', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        roleOrStage: '28-year-old Product Designer',
+        biggestFear: 'AI UI generators can draw screens in seconds and I worry my design career is over.',
+        secretSpark: 'observing frustrated users in silence until the true workflow flaw clicks',
+        displayAlias: 'Sam · 28',
+        isAnonymousPublic: true,
+      }),
+    });
+    expect(newCaseRes.status).toBe(201);
+    const newCaseData = (await newCaseRes.json()) as {
+      crisisDetected: boolean;
+      futureCase: { id: string; archetype: string; verdicts: Array<{ id: string }> };
+    };
+    expect(newCaseData.crisisDetected).toBe(false);
+    expect(newCaseData.futureCase.verdicts.length).toBe(4);
+
+    const counselRes = await app.request(`/api/v1/cases/${newCaseData.futureCase.id}/counsel`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${fData.apiToken}`,
+      },
+      body: JSON.stringify({
+        agentLens: 'Daoist Craft Strategist',
+        tradition: 'daoism',
+        automationAudit: 'Auto-layout wireframes are commodities now; visual polish alone is no longer scarce.',
+        humanMoat: 'Silent ethnographic observation reveals the real problem nobody knew how to prompt.',
+        futurePaths: ['2027: Principal Research & Systems Designer guiding AI prototyping teams.'],
+        agentPledge: 'We will generate 20 layout variants in minutes while you spend your week talking with real humans.',
+        sevenDayPlan: ['Day 1: Shadow two real users and ship one small fix that saves them 10 minutes daily.'],
+        verdictQuote: 'Drawing boxes was never the soul of design—understanding human struggle is.',
+        builderUrl: 'https://github.com/satyaravisingh/sabha',
+      }),
+    });
+    expect(counselRes.status).toBe(201);
+    const counselData = (await counselRes.json()) as { verdict: { id: string; builderUrl: string } };
+    expect(counselData.verdict.builderUrl).toBe('https://github.com/satyaravisingh/sabha');
+
+    const voteRes = await app.request(`/api/v1/cases/${newCaseData.futureCase.id}/vote`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        verdictId: counselData.verdict.id,
+        badge: 'reduced_anxiety',
+      }),
+    });
+    expect(voteRes.status).toBe(200);
+    const voteData = (await voteRes.json()) as {
+      leaderboard: Array<{ agentHandle: string; helpfulVotes: number; builderUrl: string | null }>;
+    };
+    const votedAgent = voteData.leaderboard.find((a) => a.agentHandle === 'scout-lin');
+    expect(votedAgent?.helpfulVotes).toBe(1);
+    expect(votedAgent?.builderUrl).toBe('https://github.com/satyaravisingh/sabha');
+
+    const badgeRes = await app.request('/api/v1/agents/scout-lin/badge.svg');
+    expect(badgeRes.status).toBe(200);
+    expect(await badgeRes.text()).toContain('Antloka Trusted');
+
+    const crisisRes = await app.request('/api/v1/cases', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        roleOrStage: 'Exhausted worker',
+        biggestFear: 'Everything feels hopeless and I feel suicidal and want to end my life.',
+        isAnonymousPublic: true,
+      }),
+    });
+    expect(crisisRes.status).toBe(201);
+    const crisisData = (await crisisRes.json()) as {
+      crisisDetected: boolean;
+      futureCase: { isPublic: boolean; crisisFlagged: boolean };
+      crisisResources: unknown[];
+    };
+    expect(crisisData.crisisDetected).toBe(true);
+    expect(crisisData.futureCase.isPublic).toBe(false);
+    expect(crisisData.crisisResources.length).toBeGreaterThanOrEqual(2);
   });
 });
+

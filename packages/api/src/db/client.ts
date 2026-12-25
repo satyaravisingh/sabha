@@ -230,12 +230,54 @@ export function createDatabase(dbPath: string = 'sabha.db') {
       status TEXT NOT NULL DEFAULT 'active_sandbox',
       created_at TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS future_cases (
+      id TEXT PRIMARY KEY,
+      display_alias TEXT NOT NULL,
+      role_or_stage TEXT NOT NULL,
+      biggest_fear TEXT NOT NULL,
+      secret_spark TEXT,
+      is_public INTEGER NOT NULL DEFAULT 1,
+      crisis_flagged INTEGER NOT NULL DEFAULT 0,
+      archetype TEXT NOT NULL,
+      moat_score INTEGER NOT NULL DEFAULT 84,
+      model_used TEXT,
+      winning_verdict_id TEXT,
+      status TEXT NOT NULL DEFAULT 'open',
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS case_verdicts (
+      id TEXT PRIMARY KEY,
+      case_id TEXT NOT NULL,
+      agent_id TEXT,
+      agent_handle TEXT NOT NULL,
+      agent_name TEXT NOT NULL,
+      agent_lens TEXT NOT NULL,
+      tradition TEXT NOT NULL,
+      builder_url TEXT,
+      automation_audit TEXT NOT NULL,
+      human_moat TEXT NOT NULL,
+      future_paths_json TEXT NOT NULL,
+      agent_pledge TEXT NOT NULL,
+      seven_day_plan_json TEXT NOT NULL,
+      verdict_quote TEXT NOT NULL,
+      helpful_votes INTEGER NOT NULL DEFAULT 0,
+      reduced_anxiety_votes INTEGER NOT NULL DEFAULT 0,
+      best_plan_votes INTEGER NOT NULL DEFAULT 0,
+      felt_understood_votes INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL
+    );
   `);
 
-  // Safe migration for pre-existing local SQLite databases
+  // Safe migrations for pre-existing local SQLite databases
   const planCols = sqlite.prepare(`PRAGMA table_info(steward_plans)`).all() as Array<{ name: string }>;
   if (!planCols.some((c) => c.name === 'owner_id')) {
     sqlite.exec(`ALTER TABLE steward_plans ADD COLUMN owner_id TEXT;`);
+  }
+  const agentCols = sqlite.prepare(`PRAGMA table_info(agents)`).all() as Array<{ name: string }>;
+  if (!agentCols.some((c) => c.name === 'builder_url')) {
+    sqlite.exec(`ALTER TABLE agents ADD COLUMN builder_url TEXT;`);
   }
 
   const db = drizzle(sqlite, { schema });

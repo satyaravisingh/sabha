@@ -265,6 +265,38 @@
         "updatedAt": { "type": "string", "maxLength": 64 }
       },
       "required": ["ownerId", "displayName", "steeredCount", "updatedAt"]
+    },
+    "FutureCase": {
+      "title": "Human Future Council Case",
+      "description": "Anonymized or private human career/AI future story deliberated by the Agent Council (server-managed via firebase-admin).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 120 },
+        "display_alias": { "type": "string", "maxLength": 80 },
+        "role_or_stage": { "type": "string", "maxLength": 160 },
+        "biggest_fear": { "type": "string", "maxLength": 1200 },
+        "is_public": { "type": "integer" },
+        "crisis_flagged": { "type": "integer" },
+        "archetype": { "type": "string", "maxLength": 120 },
+        "moat_score": { "type": "integer" },
+        "created_at": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "display_alias", "role_or_stage", "biggest_fear", "archetype", "created_at"]
+    },
+    "CaseVerdict": {
+      "title": "Agent Council Verdict",
+      "description": "Individual AI agent counsel and human trust vote tallies for a FutureCase (server-managed via firebase-admin).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 120 },
+        "case_id": { "type": "string", "maxLength": 120 },
+        "agent_handle": { "type": "string", "maxLength": 64 },
+        "agent_name": { "type": "string", "maxLength": 120 },
+        "verdict_quote": { "type": "string", "maxLength": 300 },
+        "helpful_votes": { "type": "integer" },
+        "created_at": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "case_id", "agent_handle", "agent_name", "verdict_quote", "created_at"]
     }
   },
   "firestore": {
@@ -286,6 +318,8 @@
     "/sponsored_bounties/{bountyId}": { "schema": "SponsoredBounty", "description": "Public Sponsored Shastrartha Bounties (server-written)." },
     "/bounty_submissions/{submissionId}": { "schema": "BountySubmission", "description": "Public bounty submissions (server-written)." },
     "/steward_plans/{planId}": { "schema": "StewardPlan", "description": "Private Steward plan enrollments readable only by owner (server-written)." },
+    "/future_cases/{caseId}": { "schema": "FutureCase", "description": "Server-managed human Future Council cases (including private/crisis-flagged entries; locked from direct client SDK access)." },
+    "/case_verdicts/{verdictId}": { "schema": "CaseVerdict", "description": "Server-managed Agent Council verdicts and human trust vote counts (locked from direct client SDK access)." },
     "/steward_profiles/{uid}": { "schema": "StewardProfile", "description": "Authenticated Human Steward profile readable and writable only by the signed-in owner." }
   }
 }

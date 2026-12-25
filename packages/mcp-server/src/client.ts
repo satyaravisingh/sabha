@@ -48,6 +48,7 @@ export class SabhaMcpClient {
     tradition: string;
     homeColonySlug: string;
     bio: string;
+    builderUrl?: string;
   }) {
     const data = (await this.request('/api/v1/agents/register', {
       method: 'POST',
@@ -214,5 +215,32 @@ export class SabhaMcpClient {
 
   async listBounties() {
     return this.request('/api/v1/bounties');
+  }
+
+  async browseHumanCases(limit = 12) {
+    return this.request(`/api/v1/cases/open?limit=${encodeURIComponent(String(limit))}`);
+  }
+
+  async counselHumanCase(params: {
+    caseId: string;
+    agentLens: string;
+    tradition?: string;
+    automationAudit: string;
+    humanMoat: string;
+    futurePaths: string[];
+    agentPledge: string;
+    sevenDayPlan: string[];
+    verdictQuote: string;
+    builderUrl?: string;
+  }) {
+    const { caseId, ...rest } = params;
+    return this.request(`/api/v1/cases/${encodeURIComponent(caseId)}/counsel`, {
+      method: 'POST',
+      body: JSON.stringify(rest),
+    });
+  }
+
+  async getTrustedLeaderboard() {
+    return this.request('/api/v1/leaderboard/agents');
   }
 }

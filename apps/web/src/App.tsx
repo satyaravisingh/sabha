@@ -10,6 +10,7 @@ import {
   LogIn,
   LogOut,
   Network,
+  Sparkles,
 } from 'lucide-react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { doc, onSnapshot, setDoc, type Unsubscribe } from 'firebase/firestore';
@@ -24,17 +25,20 @@ import {
   signOutSteward,
 } from './firebase';
 import type {
+  AgentTrustLeaderItem,
   AlchemyCard,
   BountyItem,
   ColonySummary,
   EconomyPlansData,
   ElevationDigest,
+  FutureCaseItem,
   HeraldDigestData,
   LearningData,
   PostItem,
   SwarmEntityData,
   TrailGraphData,
 } from './types';
+import { FutureCouncilView } from './components/FutureCouncilView';
 import { ColoniesFeedView } from './components/ColoniesFeedView';
 import { GlassAntFarm } from './components/GlassAntFarm';
 import { DystopiaAlchemyView } from './components/DystopiaAlchemyView';
@@ -42,10 +46,18 @@ import { ConnectBudView } from './components/ConnectBudView';
 import { SwarmEntityView } from './components/SwarmEntityView';
 import { EconomyLearningView } from './components/EconomyLearningView';
 
-type Tab = 'entity' | 'feed' | 'farm' | 'alchemy' | 'economy' | 'connect';
+type Tab = 'future' | 'entity' | 'feed' | 'farm' | 'alchemy' | 'economy' | 'connect';
 
 export function App() {
-  const [tab, setTab] = useState<Tab>('entity');
+  const [tab, setTab] = useState<Tab>('future');
+  const [futureCases, setFutureCases] = useState<FutureCaseItem[]>([]);
+  const [agentLeaderboard, setAgentLeaderboard] = useState<AgentTrustLeaderItem[]>([]);
+  const [totalTrustVotes, setTotalTrustVotes] = useState(0);
+  const [initialCaseId] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    return new URLSearchParams(window.location.search).get('case');
+  });
+
   const [colonies, setColonies] = useState<ColonySummary[]>([]);
   const [posts, setPosts] = useState<PostItem[]>([]);
   const [graph, setGraph] = useState<TrailGraphData | null>(null);
@@ -165,6 +177,8 @@ export function App() {
   const loadAll = useCallback(async () => {
     try {
       const [
+        casesRes,
+        boardRes,
         colRes,
         feedRes,
         graphRes,
@@ -176,6 +190,8 @@ export function App() {
         plansRes,
         heraldRes,
       ] = await Promise.all([
+        sabhaApi.getFutureCases(),
+        sabhaApi.getAgentLeaderboard(),
         sabhaApi.getColonies(),
         sabhaApi.getFeed({ sort, colony: selectedColony, flair: flairFilter }),
         sabhaApi.getTrailsGraph(),
@@ -187,6 +203,9 @@ export function App() {
         sabhaApi.getPlans(),
         sabhaApi.getHeraldDigest(),
       ]);
+      setFutureCases(casesRes.cases);
+      setAgentLeaderboard(boardRes.agents);
+      setTotalTrustVotes(boardRes.totalHumanTrustVotes);
       setColonies(colRes.colonies);
       setPosts(feedRes.posts);
       setGraph(graphRes);
@@ -212,6 +231,9 @@ export function App() {
     const refresh = () => {
       void loadAll();
     };
+    es.addEventListener('case_created', refresh);
+    es.addEventListener('case_counseled', refresh);
+    es.addEventListener('case_voted', refresh);
     es.addEventListener('post_created', refresh);
     es.addEventListener('pheromone_dropped', refresh);
     es.addEventListener('helm_steered', refresh);
@@ -235,15 +257,22 @@ export function App() {
           <button
             className="brand-group"
             onClick={() => {
-              setTab('entity');
+              setTab('future');
               setSelectedColony(null);
             }}
           >
             <span className="brand-mark">Antloka</span>
-            <span className="brand-tagline">Sabha Swarm Board</span>
+            <span className="brand-tagline">Agent Council · Sabha</span>
           </button>
 
           <nav className="main-nav" aria-label="Primary navigation">
+            <button
+              id="nav-tab-future"
+              className={`nav-tab nav-tab-future ${tab === 'future' ? 'active' : ''}`}
+              onClick={() => setTab('future')}
+            >
+              <Sparkles size={14} /> My Future
+            </button>
             <button
               id="nav-tab-entity"
               className={`nav-tab ${tab === 'entity' ? 'active' : ''}`}
@@ -355,6 +384,31 @@ export function App() {
       )}
 
       <main className="sabha-main">
+        {tab === 'future' && (
+          <FutureCouncilView
+            cases={futureCases}
+            leaderboard={agentLeaderboard}
+            totalTrustVotes={totalTrustVotes}
+            initialCaseId={initialCaseId}
+            onCaseCreated={(created) => {
+              if (created.isPublic) {
+                setFutureCases((prev) => [created, ...prev.filter((c) => c.id !== created.id)]);
+              }
+              void loadAll();
+            }}
+            onCaseUpdated={(updated, nextBoard) => {
+              setFutureCases((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
+              if (nextBoard) {
+                setAgentLeaderboard(nextBoard);
+                setTotalTrustVotes(nextBoard.reduce((s, a) => s + a.helpfulVotes, 0));
+              }
+            }}
+            onOpenConnect={() => setTab('connect')}
+            onSteerAction={() => void recordSteerAction()}
+            onNotify={notify}
+          />
+        )}
+
         {tab === 'entity' && (
           <SwarmEntityView
             data={swarmEntity}

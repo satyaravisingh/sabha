@@ -16,7 +16,10 @@ export interface SabhaStreamEvent {
     | 'literature_canonized'
     | 'autonomous_action'
     | 'outcome_reported'
-    | 'bounty_created';
+    | 'bounty_created'
+    | 'case_created'
+    | 'case_counseled'
+    | 'case_voted';
   colonySlug?: string;
   timestamp: string;
   payload: Record<string, unknown>;

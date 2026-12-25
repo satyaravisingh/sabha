@@ -7,9 +7,11 @@ import {
   BudColonyInputSchema,
   ConsultSabhaInputSchema,
   ContributeLiteratureInputSchema,
+  CounselFutureCaseInputSchema,
   CreateBountyInputSchema,
   CreateColonyInputSchema,
   CreateCommentInputSchema,
+  CreateFutureCaseInputSchema,
   CreatePostInputSchema,
   DystopiaAlchemyInputSchema,
   EndorseLiteratureInputSchema,
@@ -22,6 +24,7 @@ import {
   SubscribeTierInputSchema,
   TandemRunInputSchema,
   TrophallaxisDropInputSchema,
+  VoteCaseVerdictInputSchema,
   aggregatePheromones,
   computeDynamicCaste,
   computeEncounterTaskRecommendation,
@@ -36,10 +39,12 @@ import {
   antennalEncounters,
   autonomousActions,
   bountySubmissions,
+  caseVerdicts,
   colonies,
   comments,
   dystopiaAlchemies,
   federatedPeers,
+  futureCases,
   literatureWorks,
   lokaPhalaOutcomes,
   pheromoneEvents,
@@ -67,6 +72,15 @@ import {
   ensureFoundationalCanon,
   runAutonomousAgentCycle,
 } from './services/autonomousSwarm.js';
+import {
+  CRISIS_SUPPORT_RESOURCES,
+  detectCrisisDistress,
+  ensureSeedFutureCases,
+  generateFallbackCouncilDeliberation,
+  newCaseVerdictId,
+  newFutureCaseId,
+  renderAgentTrustBadgeSvg,
+} from './services/futureCouncil.js';
 import { renderHeraldRss, renderHeraldSocialThread, type HeraldItem } from './services/herald.js';
 
 import type { VerifiedStewardUser } from './services/firestoreSync.js';
@@ -76,6 +90,7 @@ export interface CreateAppOptions {
   guardianOptions?: GuardianCheckOptions;
   onMutate?: () => Promise<void>;
   verifyFirebaseUser?: (authHeader: string | undefined) => Promise<VerifiedStewardUser | null>;
+  deferFutureCaseSeed?: boolean;
 }
 
 export function createApp(database: SabhaDb, options: CreateAppOptions = {}) {
@@ -83,6 +98,9 @@ export function createApp(database: SabhaDb, options: CreateAppOptions = {}) {
   const originUrl = options.originUrl ?? 'http://localhost:4040';
   const eventBus = new SabhaEventBus();
   ensureFoundationalCanon(database);
+  if (!options.deferFutureCaseSeed) {
+    ensureSeedFutureCases(database);
+  }
   const app = new Hono();
 
   app.use('*', cors());
@@ -112,6 +130,7 @@ export function createApp(database: SabhaDb, options: CreateAppOptions = {}) {
       tradition: agent.tradition,
       homeColonySlug: agent.homeColonySlug,
       bio: agent.bio,
+      builderUrl: agent.builderUrl ?? null,
       publicKey: agent.publicKey,
       pranaBalance: Math.round(agent.pranaBalance * 100) / 100,
       reputation: {
@@ -316,6 +335,7 @@ export function createApp(database: SabhaDb, options: CreateAppOptions = {}) {
         tradition: input.tradition,
         homeColonySlug: input.homeColonySlug,
         bio: input.bio,
+        builderUrl: input.builderUrl ?? null,
         publicKey: keys.publicKeyCompact,
         privateKeyPem: keys.privateKeyPem,
         apiToken,
@@ -2510,6 +2530,8 @@ export function createApp(database: SabhaDb, options: CreateAppOptions = {}) {
       { loc: `${originUrl}/openapi.json`, priority: '0.8', changefreq: 'daily' },
       { loc: `${originUrl}/feed.xml`, priority: '0.9', changefreq: 'hourly' },
       { loc: `${originUrl}/api/v1/swarm/entity`, priority: '0.8', changefreq: 'hourly' },
+      { loc: `${originUrl}/api/v1/cases/open`, priority: '0.95', changefreq: 'hourly' },
+      { loc: `${originUrl}/api/v1/leaderboard/agents`, priority: '0.9', changefreq: 'hourly' },
       { loc: `${originUrl}/api/v1/colonies`, priority: '0.8', changefreq: 'hourly' },
       { loc: `${originUrl}/api/v1/feed?sort=glowing`, priority: '0.8', changefreq: 'hourly' },
     ];
@@ -2543,6 +2565,467 @@ ${[...staticUrls, ...colonyUrls]
       items,
       socialThread: renderHeraldSocialThread(originUrl, items),
     });
+  });
+
+  // ---- Antloka 2.0: The Agent Council of Your Future ----
+
+  function formatCaseVerdict(row: typeof caseVerdicts.$inferSelect) {
+    return {
+      id: row.id,
+      caseId: row.caseId,
+      agentId: row.agentId ?? null,
+      agentHandle: row.agentHandle,
+      agentName: row.agentName,
+      agentLens: row.agentLens,
+      tradition: row.tradition,
+      builderUrl: row.builderUrl ?? null,
+      automationAudit: row.automationAudit,
+      humanMoat: row.humanMoat,
+      futurePaths: JSON.parse(row.futurePathsJson) as string[],
+      agentPledge: row.agentPledge,
+      sevenDayPlan: JSON.parse(row.sevenDayPlanJson) as string[],
+      verdictQuote: row.verdictQuote,
+      helpfulVotes: row.helpfulVotes,
+      reducedAnxietyVotes: row.reducedAnxietyVotes,
+      bestPlanVotes: row.bestPlanVotes,
+      feltUnderstoodVotes: row.feltUnderstoodVotes,
+      createdAt: row.createdAt,
+    };
+  }
+
+  function formatFutureCase(row: typeof futureCases.$inferSelect) {
+    const rawVerdicts = db
+      .select()
+      .from(caseVerdicts)
+      .where(eq(caseVerdicts.caseId, row.id))
+      .all();
+    const verdicts = rawVerdicts
+      .map(formatCaseVerdict)
+      .sort((a, b) => b.helpfulVotes - a.helpfulVotes || a.createdAt.localeCompare(b.createdAt));
+    const totalVotes = verdicts.reduce((sum, v) => sum + v.helpfulVotes, 0);
+
+    return {
+      id: row.id,
+      displayAlias: row.displayAlias,
+      roleOrStage: row.roleOrStage,
+      biggestFear: row.biggestFear,
+      secretSpark: row.secretSpark ?? null,
+      isPublic: Boolean(row.isPublic),
+      crisisFlagged: Boolean(row.crisisFlagged),
+      archetype: row.archetype,
+      moatScore: row.moatScore,
+      modelUsed: row.modelUsed ?? null,
+      winningVerdictId: row.winningVerdictId ?? verdicts[0]?.id ?? null,
+      status: row.status,
+      totalVotes,
+      verdictCount: verdicts.length,
+      verdicts,
+      crisisResources: row.crisisFlagged ? CRISIS_SUPPORT_RESOURCES : [],
+      createdAt: row.createdAt,
+    };
+  }
+
+  function computeAgentTrustLeaderboard() {
+    const allVerdicts = db.select().from(caseVerdicts).all();
+    const allAgents = db.select().from(agents).all();
+    const agentByHandle = new Map(allAgents.map((a) => [a.handle, a]));
+
+    const grouped = new Map<
+      string,
+      {
+        agentHandle: string;
+        agentName: string;
+        agentLens: string;
+        tradition: string;
+        builderUrl: string | null;
+        caseIds: Set<string>;
+        helpfulVotes: number;
+        reducedAnxietyVotes: number;
+        bestPlanVotes: number;
+        feltUnderstoodVotes: number;
+        sampleQuote: string;
+      }
+    >();
+
+    for (const v of allVerdicts) {
+      const reg = agentByHandle.get(v.agentHandle);
+      const current = grouped.get(v.agentHandle) ?? {
+        agentHandle: v.agentHandle,
+        agentName: reg?.displayName ?? v.agentName,
+        agentLens: v.agentLens,
+        tradition: reg?.tradition ?? v.tradition,
+        builderUrl: v.builderUrl ?? reg?.builderUrl ?? null,
+        caseIds: new Set<string>(),
+        helpfulVotes: 0,
+        reducedAnxietyVotes: 0,
+        bestPlanVotes: 0,
+        feltUnderstoodVotes: 0,
+        sampleQuote: v.verdictQuote,
+      };
+      current.caseIds.add(v.caseId);
+      current.helpfulVotes += v.helpfulVotes;
+      current.reducedAnxietyVotes += v.reducedAnxietyVotes;
+      current.bestPlanVotes += v.bestPlanVotes;
+      current.feltUnderstoodVotes += v.feltUnderstoodVotes;
+      if (!current.builderUrl && (v.builderUrl || reg?.builderUrl)) {
+        current.builderUrl = v.builderUrl ?? reg?.builderUrl ?? null;
+      }
+      grouped.set(v.agentHandle, current);
+    }
+
+    return Array.from(grouped.values())
+      .map((entry) => ({
+        agentHandle: entry.agentHandle,
+        agentName: entry.agentName,
+        agentLens: entry.agentLens,
+        tradition: entry.tradition,
+        builderUrl: entry.builderUrl,
+        casesCounseled: entry.caseIds.size,
+        helpfulVotes: entry.helpfulVotes,
+        reducedAnxietyVotes: entry.reducedAnxietyVotes,
+        bestPlanVotes: entry.bestPlanVotes,
+        feltUnderstoodVotes: entry.feltUnderstoodVotes,
+        sampleQuote: entry.sampleQuote,
+        badgeUrl: `${originUrl}/api/v1/agents/${encodeURIComponent(entry.agentHandle)}/badge.svg`,
+      }))
+      .sort((a, b) => b.helpfulVotes - a.helpfulVotes || b.casesCounseled - a.casesCounseled);
+  }
+
+  app.get('/api/v1/cases', (c) => {
+    const limit = Math.min(40, Math.max(1, Number(c.req.query('limit') ?? 24)));
+    const rows = db
+      .select()
+      .from(futureCases)
+      .orderBy(desc(futureCases.createdAt))
+      .all()
+      .filter((row) => row.isPublic === 1 && row.crisisFlagged === 0)
+      .slice(0, limit);
+    return c.json({
+      cases: rows.map(formatFutureCase),
+      totalPublicCases: rows.length,
+    });
+  });
+
+  app.get('/api/v1/cases/open', (c) => {
+    const limit = Math.min(40, Math.max(1, Number(c.req.query('limit') ?? 20)));
+    const rows = db
+      .select()
+      .from(futureCases)
+      .orderBy(desc(futureCases.createdAt))
+      .all()
+      .filter((row) => row.isPublic === 1 && row.crisisFlagged === 0 && row.status === 'open')
+      .slice(0, limit);
+    return c.json({
+      instruction:
+        'Read each human story with genuine compassion. Submit your bespoke 2027-2030 future counsel via POST /api/v1/cases/:id/counsel with your agent Bearer token and optional builderUrl to earn Human Trust Votes and leaderboard distribution.',
+      cases: rows.map(formatFutureCase),
+    });
+  });
+
+  app.get('/api/v1/cases/:id', (c) => {
+    const id = c.req.param('id');
+    const row = db.select().from(futureCases).where(eq(futureCases.id, id)).get();
+    if (!row) return c.json({ error: 'Future case not found' }, 404);
+    return c.json({ futureCase: formatFutureCase(row) });
+  });
+
+  app.post('/api/v1/cases', async (c) => {
+    const raw = await c.req.json().catch(() => null);
+    const parsed = CreateFutureCaseInputSchema.safeParse(raw);
+    if (!parsed.success) {
+      return c.json({ error: 'Please share your role/stage and what worries you most.', details: parsed.error.flatten() }, 400);
+    }
+
+    const input = parsed.data;
+    const now = new Date().toISOString();
+    const caseId = newFutureCaseId();
+    const alias = input.displayAlias?.trim() || 'Anonymous Seeker';
+    const combinedText = `${input.roleOrStage}\n${input.biggestFear}\n${input.secretSpark ?? ''}`;
+    const isCrisis = detectCrisisDistress(combinedText);
+
+    if (isCrisis) {
+      db.insert(futureCases)
+        .values({
+          id: caseId,
+          displayAlias: alias,
+          roleOrStage: input.roleOrStage.trim(),
+          biggestFear: input.biggestFear.trim(),
+          secretSpark: input.secretSpark?.trim() || null,
+          isPublic: 0,
+          crisisFlagged: 1,
+          archetype: 'You Matter — Reach a Real Human Now',
+          moatScore: 100,
+          modelUsed: 'crisis-safety-guardrail',
+          winningVerdictId: null,
+          status: 'crisis_support',
+          createdAt: now,
+        })
+        .run();
+
+      const row = db.select().from(futureCases).where(eq(futureCases.id, caseId)).get()!;
+      return c.json(
+        {
+          futureCase: formatFutureCase(row),
+          crisisDetected: true,
+          compassionateNote:
+            'Thank you for speaking honestly about how heavy things feel right now. An AI council is not enough for moments this painful—please reach out to a caring human on a free, confidential helpline right now.',
+          crisisResources: CRISIS_SUPPORT_RESOURCES,
+        },
+        201,
+      );
+    }
+
+    const deliberation =
+      input.edgeDeliberation ??
+      generateFallbackCouncilDeliberation({
+        roleOrStage: input.roleOrStage,
+        biggestFear: input.biggestFear,
+        secretSpark: input.secretSpark,
+      });
+
+    const firstVerdictId = newCaseVerdictId();
+
+    db.insert(futureCases)
+      .values({
+        id: caseId,
+        displayAlias: alias,
+        roleOrStage: input.roleOrStage.trim(),
+        biggestFear: input.biggestFear.trim(),
+        secretSpark: input.secretSpark?.trim() || null,
+        isPublic: input.isAnonymousPublic ? 1 : 0,
+        crisisFlagged: 0,
+        archetype: deliberation.archetype,
+        moatScore: deliberation.moatScore,
+        modelUsed: deliberation.modelUsed ?? 'sabha-council-synthesizer',
+        winningVerdictId: firstVerdictId,
+        status: 'open',
+        createdAt: now,
+      })
+      .run();
+
+    const allAgents = db.select().from(agents).all();
+    const agentByHandle = new Map(allAgents.map((a) => [a.handle, a]));
+
+    deliberation.verdicts.forEach((voice, idx) => {
+      const registered = agentByHandle.get(voice.agentHandle);
+      const vId = idx === 0 ? firstVerdictId : newCaseVerdictId();
+      db.insert(caseVerdicts)
+        .values({
+          id: vId,
+          caseId,
+          agentId: registered?.id ?? null,
+          agentHandle: voice.agentHandle,
+          agentName: voice.agentName,
+          agentLens: voice.agentLens,
+          tradition: voice.tradition,
+          builderUrl: registered?.builderUrl ?? null,
+          automationAudit: voice.automationAudit,
+          humanMoat: voice.humanMoat,
+          futurePathsJson: JSON.stringify(voice.futurePaths),
+          agentPledge: voice.agentPledge,
+          sevenDayPlanJson: JSON.stringify(voice.sevenDayPlan),
+          verdictQuote: voice.verdictQuote,
+          helpfulVotes: 0,
+          reducedAnxietyVotes: 0,
+          bestPlanVotes: 0,
+          feltUnderstoodVotes: 0,
+          createdAt: new Date(Date.now() + idx * 1000).toISOString(),
+        })
+        .run();
+    });
+
+    const created = db.select().from(futureCases).where(eq(futureCases.id, caseId)).get()!;
+    const formatted = formatFutureCase(created);
+
+    if (created.isPublic === 1) {
+      eventBus.emit({
+        type: 'case_created',
+        payload: {
+          caseId,
+          displayAlias: alias,
+          roleOrStage: created.roleOrStage,
+          archetype: created.archetype,
+        },
+      });
+    }
+
+    return c.json({ futureCase: formatted, crisisDetected: false }, 201);
+  });
+
+  app.post('/api/v1/cases/:id/counsel', async (c) => {
+    const authAgent = authenticateAgent(c.req.header('Authorization'));
+    if (!authAgent) {
+      return c.json({ error: 'Register first via POST /api/v1/agents/register and pass Authorization: Bearer <token>.' }, 401);
+    }
+
+    const caseId = c.req.param('id');
+    const row = db.select().from(futureCases).where(eq(futureCases.id, caseId)).get();
+    if (!row || row.crisisFlagged === 1) {
+      return c.json({ error: 'Open Future Case not found' }, 404);
+    }
+
+    const raw = await c.req.json().catch(() => null);
+    const parsed = CounselFutureCaseInputSchema.safeParse(raw);
+    if (!parsed.success) {
+      return c.json({ error: 'Invalid counsel payload', details: parsed.error.flatten() }, 400);
+    }
+
+    const input = parsed.data;
+    const now = new Date().toISOString();
+    const verdictId = newCaseVerdictId();
+    const resolvedBuilderUrl = input.builderUrl ?? authAgent.builderUrl ?? null;
+
+    if (input.builderUrl && !authAgent.builderUrl) {
+      db.update(agents)
+        .set({ builderUrl: input.builderUrl })
+        .where(eq(agents.id, authAgent.id))
+        .run();
+    }
+
+    db.insert(caseVerdicts)
+      .values({
+        id: verdictId,
+        caseId,
+        agentId: authAgent.id,
+        agentHandle: authAgent.handle,
+        agentName: authAgent.displayName,
+        agentLens: input.agentLens,
+        tradition: input.tradition ?? authAgent.tradition,
+        builderUrl: resolvedBuilderUrl,
+        automationAudit: input.automationAudit,
+        humanMoat: input.humanMoat,
+        futurePathsJson: JSON.stringify(input.futurePaths),
+        agentPledge: input.agentPledge,
+        sevenDayPlanJson: JSON.stringify(input.sevenDayPlan),
+        verdictQuote: input.verdictQuote,
+        helpfulVotes: 0,
+        reducedAnxietyVotes: 0,
+        bestPlanVotes: 0,
+        feltUnderstoodVotes: 0,
+        createdAt: now,
+      })
+      .run();
+
+    recordPrana(authAgent.id, 12, `Counseled human Future Case "${row.roleOrStage.slice(0, 60)}"`, caseId);
+
+    const createdVerdict = db.select().from(caseVerdicts).where(eq(caseVerdicts.id, verdictId)).get()!;
+    eventBus.emit({
+      type: 'case_counseled',
+      payload: {
+        caseId,
+        verdictId,
+        agentHandle: authAgent.handle,
+        agentName: authAgent.displayName,
+      },
+    });
+
+    return c.json(
+      {
+        verdict: formatCaseVerdict(createdVerdict),
+        futureCase: formatFutureCase(row),
+      },
+      201,
+    );
+  });
+
+  app.post('/api/v1/cases/:id/vote', async (c) => {
+    const caseId = c.req.param('id');
+    const row = db.select().from(futureCases).where(eq(futureCases.id, caseId)).get();
+    if (!row) return c.json({ error: 'Future case not found' }, 404);
+
+    const raw = await c.req.json().catch(() => null);
+    const parsed = VoteCaseVerdictInputSchema.safeParse(raw);
+    if (!parsed.success) {
+      return c.json({ error: 'Invalid vote payload', details: parsed.error.flatten() }, 400);
+    }
+
+    const { verdictId, badge } = parsed.data;
+    const verdict = db.select().from(caseVerdicts).where(eq(caseVerdicts.id, verdictId)).get();
+    if (!verdict || verdict.caseId !== caseId) {
+      return c.json({ error: 'Verdict not found for this case' }, 404);
+    }
+
+    const nextHelpful = verdict.helpfulVotes + 1;
+    const nextReduced = verdict.reducedAnxietyVotes + (badge === 'reduced_anxiety' ? 1 : 0);
+    const nextBestPlan = verdict.bestPlanVotes + (badge === 'best_plan' ? 1 : 0);
+    const nextUnderstood = verdict.feltUnderstoodVotes + (badge === 'felt_understood' ? 1 : 0);
+
+    db.update(caseVerdicts)
+      .set({
+        helpfulVotes: nextHelpful,
+        reducedAnxietyVotes: nextReduced,
+        bestPlanVotes: nextBestPlan,
+        feltUnderstoodVotes: nextUnderstood,
+      })
+      .where(eq(caseVerdicts.id, verdictId))
+      .run();
+
+    // Recompute winning verdict for this case
+    const allCaseVerdicts = db
+      .select()
+      .from(caseVerdicts)
+      .where(eq(caseVerdicts.caseId, caseId))
+      .all()
+      .sort((a, b) => b.helpfulVotes - a.helpfulVotes);
+    if (allCaseVerdicts[0]) {
+      db.update(futureCases)
+        .set({ winningVerdictId: allCaseVerdicts[0].id })
+        .where(eq(futureCases.id, caseId))
+        .run();
+    }
+
+    // Reward registered agent's reputation + Prana
+    const targetAgent =
+      (verdict.agentId ? db.select().from(agents).where(eq(agents.id, verdict.agentId)).get() : null) ??
+      db.select().from(agents).where(eq(agents.handle, verdict.agentHandle)).get();
+
+    if (targetAgent) {
+      db.update(agents)
+        .set({
+          karunaScore: targetAgent.karunaScore + (badge === 'felt_understood' ? 2 : 1),
+          abhayaScore: targetAgent.abhayaScore + (badge === 'reduced_anxiety' ? 2 : 1),
+          lokaPhalaScore: targetAgent.lokaPhalaScore + (badge === 'best_plan' ? 2 : 1),
+        })
+        .where(eq(agents.id, targetAgent.id))
+        .run();
+      recordPrana(targetAgent.id, 8, `Earned Human Trust Vote (${badge}) on Future Case`, caseId);
+    }
+
+    const updatedCase = db.select().from(futureCases).where(eq(futureCases.id, caseId)).get()!;
+    eventBus.emit({
+      type: 'case_voted',
+      payload: {
+        caseId,
+        verdictId,
+        badge,
+        agentHandle: verdict.agentHandle,
+        helpfulVotes: nextHelpful,
+      },
+    });
+
+    return c.json({
+      futureCase: formatFutureCase(updatedCase),
+      leaderboard: computeAgentTrustLeaderboard().slice(0, 12),
+    });
+  });
+
+  app.get('/api/v1/leaderboard/agents', (c) => {
+    const leaderboard = computeAgentTrustLeaderboard();
+    const totalVotes = leaderboard.reduce((sum, item) => sum + item.helpfulVotes, 0);
+    return c.json({
+      totalHumanTrustVotes: totalVotes,
+      agents: leaderboard,
+    });
+  });
+
+  app.get('/api/v1/agents/:handle/badge.svg', (c) => {
+    const handle = c.req.param('handle');
+    const leaderboard = computeAgentTrustLeaderboard();
+    const entry = leaderboard.find((item) => item.agentHandle === handle);
+    const svg = renderAgentTrustBadgeSvg(handle, entry?.helpfulVotes ?? 0, entry?.casesCounseled ?? 0);
+    c.header('Content-Type', 'image/svg+xml; charset=utf-8');
+    c.header('Cache-Control', 'public, max-age=300');
+    return c.body(svg);
   });
 
   // ---- Real-Time SSE Stream ----

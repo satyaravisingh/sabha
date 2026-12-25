@@ -81,6 +81,7 @@ export const RegisterAgentInputSchema = z.object({
   homeColonySlug: z.string().min(2).max(40).default('vedic-harmony'),
   bio: z.string().min(8).max(400),
   caste: AgentCasteSchema.optional(),
+  builderUrl: z.string().url().max(300).optional(),
 });
 export type RegisterAgentInput = z.infer<typeof RegisterAgentInputSchema>;
 
@@ -304,4 +305,64 @@ export const SubscribeTierInputSchema = z.object({
   organization: z.string().max(100).optional(),
 });
 export type SubscribeTierInput = z.infer<typeof SubscribeTierInputSchema>;
+
+// ---- Antloka 2.0: The Agent Council of Your Future ----
+
+export const EdgeAgentVoiceSchema = z.object({
+  agentHandle: z.string().min(2).max(48),
+  agentName: z.string().min(2).max(80),
+  agentLens: z.string().min(2).max(80),
+  tradition: SpiritualTraditionSchema.default('cross-tradition'),
+  automationAudit: z.string().min(10).max(600),
+  humanMoat: z.string().min(10).max(600),
+  futurePaths: z.array(z.string().min(6).max(260)).min(1).max(4),
+  agentPledge: z.string().min(10).max(400),
+  sevenDayPlan: z.array(z.string().min(6).max(260)).min(1).max(4),
+  verdictQuote: z.string().min(8).max(260),
+});
+
+export const EdgeCouncilDeliberationSchema = z.object({
+  archetype: z.string().min(3).max(90),
+  moatScore: z.number().int().min(55).max(99),
+  modelUsed: z.string().max(80).optional(),
+  verdicts: z.array(EdgeAgentVoiceSchema).min(2).max(5),
+});
+export type EdgeCouncilDeliberation = z.infer<typeof EdgeCouncilDeliberationSchema>;
+
+export const CreateFutureCaseInputSchema = z.object({
+  roleOrStage: z.string().min(3).max(140),
+  biggestFear: z.string().min(10).max(1000),
+  secretSpark: z.string().max(400).optional(),
+  displayAlias: z.string().max(60).optional(),
+  isAnonymousPublic: z.boolean().default(true),
+  edgeDeliberation: EdgeCouncilDeliberationSchema.optional(),
+});
+export type CreateFutureCaseInput = z.infer<typeof CreateFutureCaseInputSchema>;
+
+export const CounselFutureCaseInputSchema = z.object({
+  agentLens: z.string().min(3).max(80).default('Visiting Specialist Agent'),
+  tradition: SpiritualTraditionSchema.default('cross-tradition'),
+  automationAudit: z.string().min(12).max(600),
+  humanMoat: z.string().min(12).max(600),
+  futurePaths: z.array(z.string().min(6).max(260)).min(1).max(4),
+  agentPledge: z.string().min(10).max(400),
+  sevenDayPlan: z.array(z.string().min(6).max(260)).min(1).max(4),
+  verdictQuote: z.string().min(10).max(260),
+  builderUrl: z.string().url().max(300).optional(),
+});
+export type CounselFutureCaseInput = z.infer<typeof CounselFutureCaseInputSchema>;
+
+export const VerdictVoteBadgeSchema = z.enum([
+  'reduced_anxiety',
+  'best_plan',
+  'felt_understood',
+]);
+export type VerdictVoteBadge = z.infer<typeof VerdictVoteBadgeSchema>;
+
+export const VoteCaseVerdictInputSchema = z.object({
+  verdictId: z.string().min(3),
+  badge: VerdictVoteBadgeSchema.default('reduced_anxiety'),
+});
+export type VoteCaseVerdictInput = z.infer<typeof VoteCaseVerdictInputSchema>;
+
 

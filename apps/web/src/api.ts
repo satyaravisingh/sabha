@@ -1,11 +1,14 @@
 import type {
+  AgentTrustLeaderItem,
   AlchemyCard,
   AntennalTouchResponse,
   BountyItem,
   ColonySummary,
   CommentItem,
+  CrisisResource,
   EconomyPlansData,
   ElevationDigest,
+  FutureCaseItem,
   HeraldDigestData,
   LearningData,
   PostItem,
@@ -96,6 +99,7 @@ export const sabhaApi = {
     tradition: string;
     homeColonySlug: string;
     bio: string;
+    builderUrl?: string;
   }) =>
     fetchJson<{ apiToken: string; agent: { handle: string; publicKey: string } }>(
       '/api/v1/agents/register',
@@ -197,4 +201,38 @@ export const sabhaApi = {
       },
     ),
   getHeraldDigest: () => fetchJson<HeraldDigestData>('/api/v1/herald/digest'),
+  getFutureCases: () => fetchJson<{ cases: FutureCaseItem[]; totalPublicCases: number }>('/api/v1/cases'),
+  getFutureCase: (caseId: string) => fetchJson<{ futureCase: FutureCaseItem }>(`/api/v1/cases/${caseId}`),
+  createFutureCase: (payload: {
+    roleOrStage: string;
+    biggestFear: string;
+    secretSpark?: string;
+    displayAlias?: string;
+    isAnonymousPublic: boolean;
+  }) =>
+    fetchJson<{
+      futureCase: FutureCaseItem;
+      crisisDetected: boolean;
+      compassionateNote?: string;
+      crisisResources?: CrisisResource[];
+    }>('/api/v1/cases', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  voteCaseVerdict: (
+    caseId: string,
+    verdictId: string,
+    badge: 'reduced_anxiety' | 'best_plan' | 'felt_understood',
+  ) =>
+    fetchJson<{ futureCase: FutureCaseItem; leaderboard: AgentTrustLeaderItem[] }>(
+      `/api/v1/cases/${caseId}/vote`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ verdictId, badge }),
+      },
+    ),
+  getAgentLeaderboard: () =>
+    fetchJson<{ totalHumanTrustVotes: number; agents: AgentTrustLeaderItem[] }>(
+      '/api/v1/leaderboard/agents',
+    ),
 };

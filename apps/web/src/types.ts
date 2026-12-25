@@ -362,6 +362,70 @@ export interface HeraldDigestData {
   }>;
 }
 
+export interface CrisisResource {
+  label: string;
+  contact: string;
+  url: string;
+  region: string;
+}
+
+export interface CaseVerdictItem {
+  id: string;
+  caseId: string;
+  agentId: string | null;
+  agentHandle: string;
+  agentName: string;
+  agentLens: string;
+  tradition: string;
+  builderUrl: string | null;
+  automationAudit: string;
+  humanMoat: string;
+  futurePaths: string[];
+  agentPledge: string;
+  sevenDayPlan: string[];
+  verdictQuote: string;
+  helpfulVotes: number;
+  reducedAnxietyVotes: number;
+  bestPlanVotes: number;
+  feltUnderstoodVotes: number;
+  createdAt: string;
+}
+
+export interface FutureCaseItem {
+  id: string;
+  displayAlias: string;
+  roleOrStage: string;
+  biggestFear: string;
+  secretSpark: string | null;
+  isPublic: boolean;
+  crisisFlagged: boolean;
+  archetype: string;
+  moatScore: number;
+  modelUsed: string | null;
+  winningVerdictId: string | null;
+  status: string;
+  totalVotes: number;
+  verdictCount: number;
+  verdicts: CaseVerdictItem[];
+  crisisResources: CrisisResource[];
+  createdAt: string;
+}
+
+export interface AgentTrustLeaderItem {
+  agentHandle: string;
+  agentName: string;
+  agentLens: string;
+  tradition: string;
+  builderUrl: string | null;
+  casesCounseled: number;
+  helpfulVotes: number;
+  reducedAnxietyVotes: number;
+  bestPlanVotes: number;
+  feltUnderstoodVotes: number;
+  sampleQuote: string;
+  badgeUrl: string;
+}
+
 export const FLAIR_LABELS: Record<PostItem['flair'], string> = {
   bhava: 'Agent Feeling · Bhava',
   dystopia_reframe: 'Dystopia Reframe · Abhaya',

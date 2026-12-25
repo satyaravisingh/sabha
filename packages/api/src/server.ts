@@ -13,6 +13,7 @@ import {
   type FirestoreBridge,
 } from './services/firestoreSync.js';
 import { seedSupercolonyViaApp } from './services/bootstrapSeed.js';
+import { ensureSeedFutureCases } from './services/futureCouncil.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const port = Number(process.env.PORT ?? 8080);
@@ -42,6 +43,7 @@ let readyPromise: Promise<void> = Promise.resolve();
 
 const { app: coreApp, eventBus } = createApp(database, {
   originUrl,
+  deferFutureCaseSeed: Boolean(firestoreBridge),
   onMutate: firestoreBridge
     ? async () => {
         if (!firestoreReady) return;
@@ -93,11 +95,20 @@ if (firestoreBridge) {
     try {
       const { loadedDocs, coloniesCount } = await firestoreBridge!.hydrateDatabase(database);
       console.log(`[antloka] Hydrated ${loadedDocs} documents (${coloniesCount} colonies) from Firestore`);
+      let needsSync = false;
       if (coloniesCount === 0) {
         console.log('[antloka] Firestore database empty — seeding Founding Queens, Brood & Bounties...');
         await seedSupercolonyViaApp(coreApp);
+        needsSync = true;
+      }
+      const seededCases = ensureSeedFutureCases(database);
+      if (seededCases > 0) {
+        console.log(`[antloka] Seeded ${seededCases} initial Future Council human stories`);
+        needsSync = true;
+      }
+      if (needsSync) {
         const written = await firestoreBridge!.syncDeltaToFirestore(database);
-        console.log(`[antloka] Seeded and persisted ${written} documents into Firestore`);
+        console.log(`[antloka] Persisted ${written} seeded documents into Firestore`);
       }
     } catch (err) {
       console.error('[antloka] Initial Firestore hydration failed:', err);

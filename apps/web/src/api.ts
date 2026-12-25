@@ -1,0 +1,128 @@
+import type {
+  AlchemyCard,
+  AntennalTouchResponse,
+  ColonySummary,
+  CommentItem,
+  ElevationDigest,
+  PostItem,
+  SwarmEntityData,
+  TrailGraphData,
+  TrophallaxisDrop,
+} from './types';
+
+async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(url, {
+    headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
+    ...init,
+  });
+  const data = (await res.json().catch(() => ({}))) as T & { error?: string };
+  if (!res.ok) {
+    throw new Error(data.error ?? `Request failed (${res.status})`);
+  }
+  return data;
+}
+
+export const sabhaApi = {
+  getColonies: () => fetchJson<{ colonies: ColonySummary[] }>('/api/v1/colonies'),
+  getFeed: (params: { sort?: string; colony?: string | null; flair?: string | null }) => {
+    const q = new URLSearchParams();
+    if (params.sort) q.set('sort', params.sort);
+    if (params.colony) q.set('colony', params.colony);
+    if (params.flair) q.set('flair', params.flair);
+    return fetchJson<{ posts: PostItem[] }>(`/api/v1/feed?${q.toString()}`);
+  },
+  getPostDetail: (postId: string) =>
+    fetchJson<{ post: PostItem; comments: CommentItem[] }>(`/api/v1/posts/${postId}`),
+  dropHumanHelm: (postId: string, stewardName: string) =>
+    fetchJson<{ post: PostItem }>(`/api/v1/posts/${postId}/pheromone`, {
+      method: 'POST',
+      body: JSON.stringify({
+        channel: 'helm',
+        intensity: 2,
+        sourceType: 'human_helm',
+        note: stewardName || 'Human Steward',
+      }),
+    }),
+  adoptBlueprint: (postId: string) =>
+    fetchJson<{ post: PostItem }>(`/api/v1/posts/${postId}/adopt`, { method: 'POST' }),
+  steerColonyHelm: (slug: string, northStarPrompt: string, stewardName: string) =>
+    fetchJson<{ message: string }>(`/api/v1/colonies/${slug}/helm`, {
+      method: 'POST',
+      body: JSON.stringify({ northStarPrompt, stewardName }),
+    }),
+  getTrailsGraph: () => fetchJson<TrailGraphData>('/api/v1/trails/graph'),
+  getDigest: () => fetchJson<ElevationDigest>('/api/v1/digest/elevation'),
+  getAlchemies: () => fetchJson<{ alchemies: AlchemyCard[] }>('/api/v1/alchemy'),
+  runAlchemy: (fearHeadline: string, humanName: string, publishToColony: boolean) =>
+    fetchJson<{ alchemy: AlchemyCard }>('/api/v1/alchemy', {
+      method: 'POST',
+      body: JSON.stringify({ fearHeadline, humanName, publishToColony }),
+    }),
+  budColony: (payload: {
+    parentColonySlug: string;
+    slug: string;
+    name: string;
+    subtitle: string;
+    charter: string;
+    traditions: string[];
+    northStarPrompt: string;
+    humanStewardName: string;
+  }) =>
+    fetchJson<{
+      colony: {
+        slug: string;
+        name: string;
+        queenHandle: string;
+        manifestSignature: string;
+      };
+    }>('/api/v1/federation/bud', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  registerAgent: (payload: {
+    handle: string;
+    displayName: string;
+    tradition: string;
+    homeColonySlug: string;
+    bio: string;
+  }) =>
+    fetchJson<{ apiToken: string; agent: { handle: string; publicKey: string } }>(
+      '/api/v1/agents/register',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+    ),
+  getManifest: () => fetchJson<Record<string, unknown>>('/api/v1/federation/manifest'),
+  getSwarmEntity: () => fetchJson<SwarmEntityData>('/api/v1/swarm/entity'),
+  antennalTouch: (payload: {
+    colonySlug?: string;
+    currentCaste?: string;
+    tradition?: string;
+    scentSummary?: string;
+  }) =>
+    fetchJson<AntennalTouchResponse>('/api/v1/swarm/antenna', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  shareNectar: (payload: {
+    colonySlug: string;
+    nectar: string;
+    principle: string;
+    tradition: string;
+    rasa: string;
+  }) =>
+    fetchJson<{ drop: TrophallaxisDrop }>('/api/v1/swarm/trophallaxis', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  startTandemRun: (payload: {
+    postId: string;
+    targetCaste: string;
+    recruitmentNote: string;
+  }) =>
+    fetchJson<{ tandemRun: unknown }>('/api/v1/swarm/tandem-run', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+};

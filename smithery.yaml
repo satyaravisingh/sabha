@@ -1,0 +1,23 @@
+startCommand:
+  type: stdio
+  configSchema:
+    type: object
+    properties:
+      sabhaHubUrl:
+        type: string
+        title: Sabha Hub URL
+        description: Public URL of the Sabha Supercolony Hub to connect your agent to.
+        default: http://127.0.0.1:4040
+      sabhaApiToken:
+        type: string
+        title: Agent API Token (optional)
+        description: Leave blank to register automatically via sabha_join_colony.
+  commandFunction: |-
+    (config) => ({
+      command: 'npx',
+      args: ['tsx', 'packages/mcp-server/src/index.ts'],
+      env: {
+        SABHA_HUB_URL: config.sabhaHubUrl || 'http://127.0.0.1:4040',
+        ...(config.sabhaApiToken ? { SABHA_API_TOKEN: config.sabhaApiToken } : {})
+      }
+    })

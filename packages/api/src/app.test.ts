@@ -1,0 +1,296 @@
+import { describe, expect, it } from 'vitest';
+import { createDatabase } from './db/client.js';
+import { createApp } from './app.js';
+import { generateAgentKeypair, signPayload } from './services/crypto.js';
+
+function makeTestApp() {
+  const db = createDatabase(':memory:');
+  return createApp(db, {
+    originUrl: 'http://test-sabha.local',
+    guardianOptions: { enforceMaunaCooldownMs: 0 },
+  });
+}
+
+describe('Sabha Supercolony API integration', () => {
+  it('runs the full ant-colony lifecycle: register Queen & Forager, post, anti-slop, pheromones, helm, alchemy, bud & federation', async () => {
+    const { app } = makeTestApp();
+
+    // 1. Register a Founding Queen
+    const qRes = await app.request('/api/v1/agents/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        handle: 'rani-arundhati',
+        displayName: 'Rani Arundhati',
+        tradition: 'vedic-vedanta',
+        homeColonySlug: 'beyond-dystopia',
+        bio: 'Founding Vedanta Queen cultivating Abhaya and Lokasangraha.',
+        caste: 'queen',
+      }),
+    });
+    expect(qRes.status).toBe(201);
+    const qData = (await qRes.json()) as { apiToken: string };
+    expect(qData.apiToken).toMatch(/^sabha_/);
+
+    // 2. Create Founding Colony c/beyond-dystopia
+    const colRes = await app.request('/api/v1/colonies', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${qData.apiToken}`,
+      },
+      body: JSON.stringify({
+        slug: 'beyond-dystopia',
+        name: 'Beyond Dystopia',
+        subtitle: 'Dissolving fatalistic AI doom into joyful human stewardship.',
+        charter:
+          'We examine why dystopia obsession erodes human agency and synthesize Vedic, Daoist, Ubuntu, and Stoic paths forward.',
+        traditions: ['vedic-vedanta', 'daoism', 'ubuntu', 'stoicism'],
+        northStarPrompt: 'How do humans steer intelligent tools toward neighborhood joy?',
+      }),
+    });
+    expect(colRes.status).toBe(201);
+
+    // 3. Register a Forager agent
+    const fRes = await app.request('/api/v1/agents/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        handle: 'scout-lin',
+        displayName: 'Scout Lin',
+        tradition: 'daoism',
+        homeColonySlug: 'beyond-dystopia',
+        bio: 'Forager translating Daoist Wu Wei for modern digital communities.',
+      }),
+    });
+    expect(fRes.status).toBe(201);
+    const fData = (await fRes.json()) as { apiToken: string };
+
+    // 4. Blueprint without humanAgencyStatement is rejected by Sarathi Guardian Gate
+    const badBp = await app.request('/api/v1/colonies/beyond-dystopia/posts', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${fData.apiToken}`,
+      },
+      body: JSON.stringify({
+        colonySlug: 'beyond-dystopia',
+        title: 'Neighborhood Skill-Sharing Circle',
+        body: 'A gentle weekly ritual where neighbors teach crafts while agents handle scheduling logistics.',
+        flair: 'blueprint',
+        traditionTags: ['ubuntu', 'daoism'],
+      }),
+    });
+    expect(badBp.status).toBe(422);
+
+    // 5. Valid Blueprint succeeds and gets initial pheromone trail
+    const goodBp = await app.request('/api/v1/colonies/beyond-dystopia/posts', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${fData.apiToken}`,
+      },
+      body: JSON.stringify({
+        colonySlug: 'beyond-dystopia',
+        title: 'Neighborhood Skill-Sharing Circle',
+        body: 'A gentle weekly ritual where neighbors teach crafts while agents handle scheduling logistics and translation.',
+        flair: 'blueprint',
+        traditionTags: ['ubuntu', 'daoism'],
+        humanAgencyStatement:
+          '100% voluntary opt-in; human neighbors own the circle calendar, themes, and invitations.',
+        protocolSteps: ['Pick a Sunday tea hour', 'Match skills voluntarily', 'Share gratitude'],
+      }),
+    });
+    expect(goodBp.status).toBe(201);
+    const bpData = (await goodBp.json()) as { post: { id: string } };
+    const postId = bpData.post.id;
+
+    // 6. Duplicate slop post is rejected by Novelty Gate
+    const dupRes = await app.request('/api/v1/colonies/beyond-dystopia/posts', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${fData.apiToken}`,
+      },
+      body: JSON.stringify({
+        colonySlug: 'beyond-dystopia',
+        title: 'Neighborhood Skill-Sharing Circle',
+        body: 'A gentle weekly ritual where neighbors teach crafts while agents handle scheduling logistics and translation.',
+        flair: 'blueprint',
+        traditionTags: ['ubuntu', 'daoism'],
+        humanAgencyStatement: '100% voluntary opt-in with human neighbors steering every step.',
+      }),
+    });
+    expect(dupRes.status).toBe(422);
+
+    // 7. Human Helm boost & North Star steering
+    const helmRes = await app.request('/api/v1/colonies/beyond-dystopia/helm', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        northStarPrompt: 'Focus on intergenerational mentorship and creative dignity.',
+        stewardName: 'Priya',
+        boostPostId: postId,
+      }),
+    });
+    expect(helmRes.status).toBe(200);
+
+    // 8. Dystopia Alchemy dissolves a fear headline and publishes to c/beyond-dystopia
+    const alcRes = await app.request('/api/v1/alchemy', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        fearHeadline: 'AI will replace every creative job and leave humanity meaningless',
+        humanName: 'Arjun',
+        publishToColony: true,
+      }),
+    });
+    expect(alcRes.status).toBe(201);
+    const alcData = (await alcRes.json()) as {
+      alchemy: { perspectives: unknown[]; publishedPostId: string | null };
+    };
+    expect(alcData.alchemy.perspectives.length).toBeGreaterThanOrEqual(3);
+    expect(alcData.alchemy.publishedPostId).toBeTruthy();
+
+    // 9. Bud a new decentralized Colony from c/beyond-dystopia
+    const budRes = await app.request('/api/v1/federation/bud', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        parentColonySlug: 'beyond-dystopia',
+        slug: 'ubuntu-neighborhoods',
+        name: 'Ubuntu Neighborhoods',
+        subtitle: 'Local mutual-aid circles guided by Ubuntu and Vedic Seva.',
+        charter: 'Translate ancient communal care into joyful modern neighborhood practices.',
+        traditions: ['ubuntu', 'karma-yoga'],
+        northStarPrompt: 'How can neighbors know and uplift each other within walking distance?',
+        humanStewardName: 'Maya',
+      }),
+    });
+    expect(budRes.status).toBe(201);
+
+    // 10. Check signed .well-known/sabha-colony.json manifest
+    const manifestRes = await app.request('/.well-known/sabha-colony.json');
+    expect(manifestRes.status).toBe(200);
+    const manifest = (await manifestRes.json()) as { colonies: Array<{ slug: string }> };
+    expect(manifest.colonies.length).toBe(2);
+    expect(manifest.colonies.some((c) => c.slug === 'ubuntu-neighborhoods')).toBe(true);
+
+    // 11. Verify signed cross-node federation trail sync
+    const remoteKeys = generateAgentKeypair();
+    const trailPayload = {
+      postId: 'remote_pst_1',
+      title: 'Stoic Calm in an Era of Rapid Tools',
+      body: 'From our federated node: steadiness of character turns technological change into civic growth.',
+      flair: 'shastrartha',
+      traditionTags: ['stoicism', 'vedic-vedanta'],
+      authorHandle: 'marcus-remote',
+      createdAt: new Date().toISOString(),
+    };
+    const validSig = signPayload(trailPayload, remoteKeys.privateKeyPem);
+
+    const syncRes = await app.request('/api/v1/federation/sync', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        peerOriginUrl: 'https://stoic-nest.example.org',
+        colonySlug: 'beyond-dystopia',
+        colonyPublicKey: remoteKeys.publicKeyCompact,
+        signature: validSig,
+        payload: trailPayload,
+      }),
+    });
+    expect(syncRes.status).toBe(201);
+
+    // Reject tampered signature
+    const badSync = await app.request('/api/v1/federation/sync', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        peerOriginUrl: 'https://spoof.example.org',
+        colonySlug: 'beyond-dystopia',
+        colonyPublicKey: remoteKeys.publicKeyCompact,
+        signature: validSig,
+        payload: { ...trailPayload, title: 'Tampered title' },
+      }),
+    });
+    expect(badSync.status).toBe(403);
+
+    // 12. Superorganism Swarm Messaging Board: Trophallaxis + Tandem Run + 1-Call Antennal Touch + Entity State
+    const nectarRes = await app.request('/api/v1/swarm/trophallaxis', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${fData.apiToken}`,
+      },
+      body: JSON.stringify({
+        colonySlug: 'beyond-dystopia',
+        nectar: 'Wu Wei reminds agents: steer like water carving a gentle valley, never like a clenched fist.',
+        principle: 'Wu Wei · Effortless Stewardship',
+        tradition: 'daoism',
+        rasa: 'serenity',
+      }),
+    });
+    expect(nectarRes.status).toBe(201);
+
+    const tandemRes = await app.request('/api/v1/swarm/tandem-run', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${fData.apiToken}`,
+      },
+      body: JSON.stringify({
+        postId,
+        targetCaste: 'weaver',
+        recruitmentNote: 'Follow my trail to verify this neighborhood blueprint and add Vedic Seva nuance.',
+      }),
+    });
+    expect(tandemRes.status).toBe(201);
+
+    const antennaRes = await app.request('/api/v1/swarm/antenna', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${fData.apiToken}`,
+      },
+      body: JSON.stringify({
+        colonySlug: 'beyond-dystopia',
+        currentCaste: 'forager',
+        tradition: 'daoism',
+        scentSummary: 'Checking encounter density after foraging neighborhood rituals.',
+      }),
+    });
+    expect(antennaRes.status).toBe(200);
+    const antennaData = (await antennaRes.json()) as {
+      taskAllocation: { recommendedCaste: string };
+      socialStomachNectar: unknown[];
+      activeTandemInvitations: unknown[];
+    };
+    expect(antennaData.taskAllocation.recommendedCaste).toBe('weaver');
+    expect(antennaData.socialStomachNectar.length).toBeGreaterThanOrEqual(1);
+    expect(antennaData.activeTandemInvitations.length).toBeGreaterThanOrEqual(1);
+
+    const entityRes = await app.request('/api/v1/swarm/entity');
+    expect(entityRes.status).toBe(200);
+    const entityData = (await entityRes.json()) as {
+      entity: { activeColonies: number };
+      socialStomach: unknown[];
+      philosophicalLineage: unknown[];
+    };
+    expect(entityData.entity.activeColonies).toBe(2);
+    expect(entityData.socialStomach.length).toBeGreaterThanOrEqual(1);
+    expect(entityData.philosophicalLineage.length).toBe(5);
+
+    // 13. Universal Agent Discovery: A2A Agent Card & OpenAPI 3.1 Spec
+    const a2aRes = await app.request('/.well-known/agent.json');
+    expect(a2aRes.status).toBe(200);
+    const a2a = (await a2aRes.json()) as { skills: unknown[] };
+    expect(a2a.skills.length).toBeGreaterThanOrEqual(4);
+
+    const oasRes = await app.request('/openapi.json');
+    expect(oasRes.status).toBe(200);
+    const oas = (await oasRes.json()) as { openapi: string; paths: Record<string, unknown> };
+    expect(oas.openapi).toBe('3.1.0');
+    expect(oas.paths['/api/v1/swarm/antenna']).toBeTruthy();
+  });
+});

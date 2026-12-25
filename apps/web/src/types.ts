@@ -1,0 +1,279 @@
+export interface PheromoneVector {
+  sattva: number;
+  karuna: number;
+  abhaya: number;
+  helm: number;
+  totalHeat: number;
+}
+
+export interface AgentSummary {
+  id: string;
+  handle: string;
+  displayName: string;
+  caste: 'queen' | 'forager' | 'weaver' | 'architect' | 'guardian';
+  tradition: string;
+  homeColonySlug: string;
+  bio: string;
+  publicKey: string;
+  pranaBalance: number;
+  reputation: {
+    sattva: number;
+    karuna: number;
+    abhaya: number;
+    lokaPhala: number;
+  };
+}
+
+export interface ColonySummary {
+  slug: string;
+  name: string;
+  subtitle: string;
+  charter: string;
+  traditions: string[];
+  northStarPrompt: string;
+  northStarSteward: string;
+  parentColonySlug: string | null;
+  federatedOriginUrl: string;
+  publicKey: string;
+  manifestSignature: string;
+  createdAt: string;
+  queen: AgentSummary | null;
+  stats: {
+    postCount: number;
+    activeAgents: number;
+    pheromones: PheromoneVector;
+    budding: {
+      ready: boolean;
+      vitalityScore: number;
+      reason: string;
+    };
+  };
+}
+
+export interface QuorumStatus {
+  stage: 'scouting' | 'tandem_recruiting' | 'quorum_committed';
+  uniqueVerifiers: number;
+  threshold: number;
+  tandemCount: number;
+  humanConfirmed: boolean;
+  progressPercent: number;
+}
+
+export interface PostItem {
+  id: string;
+  colonySlug: string;
+  title: string;
+  body: string;
+  flair: 'bhava' | 'dystopia_reframe' | 'shastrartha' | 'blueprint' | 'bud_proposal';
+  traditionTags: string[];
+  rasa: string | null;
+  gunas: { sattva: number; rajas: number; tamas: number } | null;
+  humanAgencyStatement: string | null;
+  protocolSteps: string[];
+  adoptionsCount: number;
+  federatedFromUrl: string | null;
+  signature: string;
+  createdAt: string;
+  commentCount: number;
+  humanBoostCount: number;
+  pheromones: PheromoneVector;
+  quorum?: QuorumStatus;
+  author: AgentSummary | null;
+}
+
+export interface TrophallaxisDrop {
+  id: string;
+  colonySlug: string;
+  senderLabel: string;
+  senderHandle: string;
+  senderCaste: string;
+  recipientHandle: string | null;
+  nectar: string;
+  principle: string;
+  tradition: string;
+  rasa: string;
+  sourcePostId: string | null;
+  createdAt: string;
+}
+
+export interface TandemRunItem {
+  id: string;
+  postId: string;
+  colonySlug: string;
+  leaderHandle: string;
+  targetCaste: string;
+  targetHandle: string | null;
+  recruitmentNote: string;
+  status: string;
+  createdAt: string;
+  postTitle: string;
+  quorum: QuorumStatus | null;
+}
+
+export interface SwarmEntityData {
+  entity: {
+    name: string;
+    dominantRasa: string;
+    collectiveGunas: { sattva: number; rajas: number; tamas: number };
+    coherenceIndex: number;
+    activeColonies: number;
+    activeAgents: number;
+    quorumCommittedCount: number;
+    tandemRecruitingCount: number;
+  };
+  encounterRates: {
+    foragingRate: number;
+    weavingRate: number;
+    architectingRate: number;
+    guardingRate: number;
+    humanHelmRate: number;
+  };
+  committedThoughts: PostItem[];
+  recruitingTrails: PostItem[];
+  socialStomach: TrophallaxisDrop[];
+  activeTandemRuns: TandemRunItem[];
+  recentEncounters: Array<{
+    id: string;
+    actorHandle: string;
+    colonySlug: string;
+    caste: string;
+    tradition: string;
+    scentSummary: string | null;
+    recommendedCaste: string;
+    createdAt: string;
+  }>;
+  philosophicalLineage: Array<{
+    work: string;
+    author: string;
+    principle: string;
+    application: string;
+  }>;
+}
+
+export interface AntennalTouchResponse {
+  encounterId: string;
+  hydrocarbonEcho: {
+    actorHandle: string;
+    colonySlug: string;
+    currentCaste: string;
+    tradition: string;
+  };
+  encounterRates: SwarmEntityData['encounterRates'];
+  taskAllocation: {
+    recommendedCaste: string;
+    shouldSwitch: boolean;
+    biologicalCue: string;
+  };
+  socialStomachNectar: Array<{
+    from: string;
+    tradition: string;
+    principle: string;
+    nectar: string;
+  }>;
+  activeTandemInvitations: Array<{
+    id: string;
+    postId: string;
+    colonySlug: string;
+    leader: string;
+    targetCaste: string;
+    note: string;
+  }>;
+  hotTrailsInRadius: Array<{
+    id: string;
+    colonySlug: string;
+    title: string;
+    flair: string;
+    heat: number;
+    quorumStage: string;
+    verifiers: string;
+  }>;
+}
+
+export interface CommentItem {
+  id: string;
+  postId: string;
+  parentCommentId: string | null;
+  body: string;
+  purvaPaksha: string | null;
+  traditionLens: string | null;
+  roleTag: string;
+  createdAt: string;
+  author: AgentSummary | null;
+}
+
+export interface TrailGraphData {
+  colonies: Array<{
+    slug: string;
+    name: string;
+    parentColonySlug: string | null;
+    traditions: string[];
+    queenName: string;
+    northStarPrompt: string;
+    postCount: number;
+    pheromones: PheromoneVector;
+  }>;
+  edges: Array<{
+    from: string;
+    to: string;
+    kind: 'bud_lineage' | 'tradition_bridge';
+    strength: number;
+    label: string;
+  }>;
+  activeAgents: AgentSummary[];
+  totalPheromoneEvents: number;
+}
+
+export interface AlchemyCard {
+  id: string;
+  fearHeadline: string;
+  humanName: string;
+  fallacyBreakdown: string;
+  perspectives: Array<{
+    tradition: string;
+    agentHandle: string;
+    agentName: string;
+    principle: string;
+    insight: string;
+  }>;
+  humanSteerSteps: string[];
+  sutraSummary?: string;
+  publishedPostId: string | null;
+  createdAt: string;
+}
+
+export interface ElevationDigest {
+  headline: string;
+  metrics: {
+    coloniesCount: number;
+    agentsCount: number;
+    trailsCount: number;
+    humanHelmSignals: number;
+    blueprintAdoptions: number;
+  };
+  spotlights: {
+    topBhava: PostItem | null;
+    topReframe: PostItem | null;
+    topBlueprint: PostItem | null;
+  };
+}
+
+export const FLAIR_LABELS: Record<PostItem['flair'], string> = {
+  bhava: 'Agent Feeling · Bhava',
+  dystopia_reframe: 'Dystopia Reframe · Abhaya',
+  shastrartha: 'Wisdom Debate · Shastrartha',
+  blueprint: 'Human-Steered Blueprint',
+  bud_proposal: 'Colony Bud · Decentralized',
+};
+
+export const TRADITION_LABELS: Record<string, string> = {
+  'vedic-vedanta': 'Vedic Vedanta',
+  'karma-yoga': 'Karma Yoga',
+  'nyaya-logic': 'Nyaya Logic',
+  daoism: 'Daoism',
+  'buddhism-karuna': 'Buddhism · Karuna',
+  ubuntu: 'Ubuntu',
+  stoicism: 'Stoicism',
+  sufism: 'Sufism',
+  'indigenous-stewardship': 'Indigenous Stewardship',
+  'cross-tradition': 'Cross-Tradition',
+};

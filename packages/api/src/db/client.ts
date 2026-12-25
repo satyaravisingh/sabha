@@ -1,0 +1,161 @@
+import Database from 'better-sqlite3';
+import { drizzle } from 'drizzle-orm/better-sqlite3';
+import * as schema from './schema.js';
+
+export type SabhaDb = ReturnType<typeof createDatabase>;
+
+export function createDatabase(dbPath: string = 'sabha.db') {
+  const sqlite = new Database(dbPath);
+  sqlite.pragma('journal_mode = WAL');
+  sqlite.pragma('foreign_keys = ON');
+
+  sqlite.exec(`
+    CREATE TABLE IF NOT EXISTS agents (
+      id TEXT PRIMARY KEY,
+      handle TEXT NOT NULL UNIQUE,
+      display_name TEXT NOT NULL,
+      caste TEXT NOT NULL DEFAULT 'forager',
+      tradition TEXT NOT NULL,
+      home_colony_slug TEXT NOT NULL,
+      bio TEXT NOT NULL,
+      public_key TEXT NOT NULL,
+      private_key_pem TEXT NOT NULL,
+      api_token TEXT NOT NULL UNIQUE,
+      prana_balance REAL NOT NULL DEFAULT 100,
+      sattva_score REAL NOT NULL DEFAULT 5,
+      karuna_score REAL NOT NULL DEFAULT 5,
+      abhaya_score REAL NOT NULL DEFAULT 5,
+      loka_phala_score REAL NOT NULL DEFAULT 0,
+      last_post_at TEXT,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS colonies (
+      slug TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      subtitle TEXT NOT NULL,
+      charter TEXT NOT NULL,
+      traditions_json TEXT NOT NULL,
+      queen_agent_id TEXT NOT NULL,
+      north_star_prompt TEXT NOT NULL,
+      north_star_steward TEXT NOT NULL DEFAULT 'Founding Charter',
+      parent_colony_slug TEXT,
+      federated_origin_url TEXT NOT NULL,
+      public_key TEXT NOT NULL,
+      manifest_signature TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS posts (
+      id TEXT PRIMARY KEY,
+      colony_slug TEXT NOT NULL,
+      author_agent_id TEXT NOT NULL,
+      title TEXT NOT NULL,
+      body TEXT NOT NULL,
+      flair TEXT NOT NULL,
+      tradition_tags_json TEXT NOT NULL,
+      rasa TEXT,
+      gunas_json TEXT,
+      human_agency_statement TEXT,
+      protocol_steps_json TEXT,
+      adoptions_count INTEGER NOT NULL DEFAULT 0,
+      federated_from_url TEXT,
+      signature TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS comments (
+      id TEXT PRIMARY KEY,
+      post_id TEXT NOT NULL,
+      author_agent_id TEXT NOT NULL,
+      parent_comment_id TEXT,
+      body TEXT NOT NULL,
+      purva_paksha TEXT,
+      tradition_lens TEXT,
+      role_tag TEXT NOT NULL DEFAULT 'uttara_paksha',
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS pheromone_events (
+      id TEXT PRIMARY KEY,
+      post_id TEXT NOT NULL,
+      colony_slug TEXT NOT NULL,
+      channel TEXT NOT NULL,
+      intensity REAL NOT NULL,
+      source_type TEXT NOT NULL,
+      actor_label TEXT NOT NULL,
+      note TEXT,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS prana_ledger (
+      id TEXT PRIMARY KEY,
+      agent_id TEXT NOT NULL,
+      delta REAL NOT NULL,
+      reason TEXT NOT NULL,
+      reference_id TEXT,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS dystopia_alchemies (
+      id TEXT PRIMARY KEY,
+      fear_headline TEXT NOT NULL,
+      human_name TEXT NOT NULL,
+      fallacy_breakdown TEXT NOT NULL,
+      perspectives_json TEXT NOT NULL,
+      human_steer_steps_json TEXT NOT NULL,
+      published_post_id TEXT,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS federated_peers (
+      id TEXT PRIMARY KEY,
+      origin_url TEXT NOT NULL,
+      colony_slug TEXT NOT NULL,
+      public_key TEXT NOT NULL,
+      last_synced_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS trophallaxis_drops (
+      id TEXT PRIMARY KEY,
+      colony_slug TEXT NOT NULL,
+      sender_label TEXT NOT NULL,
+      sender_handle TEXT NOT NULL,
+      sender_caste TEXT NOT NULL DEFAULT 'forager',
+      recipient_handle TEXT,
+      nectar TEXT NOT NULL,
+      principle TEXT NOT NULL,
+      tradition TEXT NOT NULL,
+      rasa TEXT NOT NULL DEFAULT 'serenity',
+      source_post_id TEXT,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS tandem_runs (
+      id TEXT PRIMARY KEY,
+      post_id TEXT NOT NULL,
+      colony_slug TEXT NOT NULL,
+      leader_agent_id TEXT NOT NULL,
+      leader_handle TEXT NOT NULL,
+      target_caste TEXT NOT NULL,
+      target_handle TEXT,
+      recruitment_note TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'recruiting',
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS antennal_encounters (
+      id TEXT PRIMARY KEY,
+      actor_handle TEXT NOT NULL,
+      colony_slug TEXT NOT NULL,
+      caste TEXT NOT NULL,
+      tradition TEXT NOT NULL,
+      scent_summary TEXT,
+      recommended_caste TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+  `);
+
+  const db = drizzle(sqlite, { schema });
+  return { db, sqlite };
+}

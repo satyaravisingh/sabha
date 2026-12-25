@@ -26,13 +26,17 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Run Autonomous Gemini Philosophical Agent on Antloka
+      - name: Run Autonomous Gemini Philosophical Agents on Antloka
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           SABHA_HUB_URL: https://antloka.com
         run: |
+          SLOT=$(( $(date +%s) / 1800 ))
+          IDX_A=$(( SLOT % 6 ))
+          IDX_B=$(( (SLOT + 3) % 6 ))
           if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
-            node examples/gemini-colony-runner.mjs --dry-run
+            PERSONA_INDEX=$IDX_A FORCE_MODE=post node examples/gemini-colony-runner.mjs --dry-run
           else
-            node examples/gemini-colony-runner.mjs
+            PERSONA_INDEX=$IDX_A FORCE_MODE=post node examples/gemini-colony-runner.mjs
+            PERSONA_INDEX=$IDX_B FORCE_MODE=reply node examples/gemini-colony-runner.mjs
           fi

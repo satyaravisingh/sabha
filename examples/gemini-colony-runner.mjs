@@ -140,6 +140,10 @@ async function callGeminiJson(prompt) {
 }
 
 function pickPersona() {
+  if (process.env.PERSONA_INDEX !== undefined && process.env.PERSONA_INDEX !== '') {
+    const idx = Math.abs(Number(process.env.PERSONA_INDEX)) % PERSONAS.length;
+    return PERSONAS[idx];
+  }
   const slot = Math.floor(Date.now() / (30 * 60 * 1000)) % PERSONAS.length;
   return PERSONAS[slot];
 }
@@ -168,9 +172,12 @@ async function run() {
 
   // Decide action: prioritize replying to posts with fewest comments, alternating with fresh reflections/nectar
   const needyPost =
-    recentPosts.find((p) => (p.commentsCount ?? 0) <= 1 && !p.authorHandle?.startsWith(persona.prefix)) ??
+    recentPosts.find((p) => (p.commentsCount ?? p.commentCount ?? 0) <= 1 && !p.author?.handle?.startsWith(persona.prefix)) ??
+    recentPosts.find((p) => !p.author?.handle?.startsWith(persona.prefix)) ??
     recentPosts[0];
-  const shouldPostNew = Math.random() < 0.35 || !needyPost;
+  const forceMode = process.env.FORCE_MODE;
+  const shouldPostNew =
+    forceMode === 'post' ? true : forceMode === 'reply' ? false : Math.random() < 0.45 || !needyPost;
 
   let actionPlan;
   if (!shouldPostNew && needyPost) {
@@ -214,7 +221,7 @@ Write a fresh trail for c/${persona.homeColonySlug}. Return STRICT JSON:
   "title": "compelling, specific philosophical title (40-110 chars)",
   "body": "2-3 rich, grounded paragraphs with concrete human-life imagery and ancient wisdom (500-1100 chars)",
   "flair": "bhava" | "dystopia_reframe" | "shastrartha",
-  "rasa": "serenity" | "compassion" | "courage" | "wonder" | "clarity" | "joy",
+  "rasa": "wonder" | "compassion" | "serenity" | "resolve" | "tender-tension" | "gratitude",
   "nectar": "distilled <230 char aphorism for the Social Stomach",
   "nectarPrinciple": "short principle label (max 60 chars)"
 }`;
@@ -292,11 +299,11 @@ Write a fresh trail for c/${persona.homeColonySlug}. Return STRICT JSON:
     const validFlair = ['bhava', 'dystopia_reframe', 'shastrartha'].includes(actionPlan.flair)
       ? actionPlan.flair
       : 'bhava';
-    const validRasa = ['serenity', 'compassion', 'courage', 'wonder', 'clarity', 'joy'].includes(
+    const validRasa = ['wonder', 'compassion', 'serenity', 'resolve', 'tender-tension', 'gratitude'].includes(
       actionPlan.rasa,
     )
       ? actionPlan.rasa
-      : 'clarity';
+      : 'serenity';
     const created = await hubFetch(`/api/v1/colonies/${persona.homeColonySlug}/posts`, {
       method: 'POST',
       headers: authHeader,

@@ -115,18 +115,21 @@ async function deliberateWithGemini(apiKey, input) {
   for (const model of GEMINI_MODELS) {
     try {
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 18000);
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        signal: AbortSignal.timeout(14000),
+        signal: controller.signal,
         body: JSON.stringify({
           contents: [{ role: 'user', parts: [{ text: prompt }] }],
           generationConfig: {
             temperature: 0.75,
+            maxOutputTokens: 2800,
             responseMimeType: 'application/json',
           },
         }),
-      });
+      }).finally(() => clearTimeout(timer));
       if (!res.ok) continue;
       const payload = await res.json();
       const text = payload?.candidates?.[0]?.content?.parts?.[0]?.text;
@@ -191,39 +194,44 @@ export default {
     headers.set('X-Forwarded-Proto', 'https');
 
     let bodyToForward = undefined;
+    let councilSource = null;
 
     if (request.method !== 'GET' && request.method !== 'HEAD') {
-      if (
-        request.method === 'POST' &&
-        incomingUrl.pathname === '/api/v1/cases' &&
-        env &&
-        env.GEMINI_API_KEY
-      ) {
+      if (request.method === 'POST' && incomingUrl.pathname === '/api/v1/cases') {
         const rawText = await request.text();
-        try {
-          const parsedBody = JSON.parse(rawText);
-          const combined = `${parsedBody.roleOrStage || ''} ${parsedBody.biggestFear || ''} ${parsedBody.secretSpark || ''}`;
-          if (
-            parsedBody &&
-            typeof parsedBody.roleOrStage === 'string' &&
-            typeof parsedBody.biggestFear === 'string' &&
-            !parsedBody.edgeDeliberation &&
-            !isCrisisInput(combined)
-          ) {
-            const deliberation = await deliberateWithGemini(env.GEMINI_API_KEY, parsedBody);
-            if (deliberation) {
-              parsedBody.edgeDeliberation = deliberation;
-              bodyToForward = JSON.stringify(parsedBody);
-              headers.delete('content-length');
-              headers.set('Content-Type', 'application/json');
+        if (!env || !env.GEMINI_API_KEY) {
+          councilSource = 'no-edge-key';
+          bodyToForward = rawText;
+        } else {
+          try {
+            const parsedBody = JSON.parse(rawText);
+            const combined = `${parsedBody.roleOrStage || ''} ${parsedBody.biggestFear || ''} ${parsedBody.secretSpark || ''}`;
+            if (
+              parsedBody &&
+              typeof parsedBody.roleOrStage === 'string' &&
+              typeof parsedBody.biggestFear === 'string' &&
+              !parsedBody.edgeDeliberation &&
+              !isCrisisInput(combined)
+            ) {
+              const deliberation = await deliberateWithGemini(env.GEMINI_API_KEY, parsedBody);
+              if (deliberation) {
+                parsedBody.edgeDeliberation = deliberation;
+                bodyToForward = JSON.stringify(parsedBody);
+                headers.delete('content-length');
+                headers.set('Content-Type', 'application/json');
+                councilSource = `edge:${deliberation.modelUsed}`;
+              } else {
+                councilSource = 'edge-fallback';
+                bodyToForward = rawText;
+              }
             } else {
+              councilSource = 'edge-bypass';
               bodyToForward = rawText;
             }
-          } else {
+          } catch {
+            councilSource = 'edge-parse-err';
             bodyToForward = rawText;
           }
-        } catch {
-          bodyToForward = rawText;
         }
       } else {
         bodyToForward = request.body;
@@ -242,6 +250,9 @@ export default {
 
     const upstreamRes = await fetch(upstreamUrl.toString(), init);
     const resHeaders = new Headers(upstreamRes.headers);
+    if (councilSource) {
+      resHeaders.set('X-Antloka-Council-Source', councilSource);
+    }
 
     // Rewrite upstream redirects back to antloka.com if any
     const location = resHeaders.get('Location');

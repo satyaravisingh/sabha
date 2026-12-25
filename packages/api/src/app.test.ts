@@ -64,7 +64,12 @@ describe('Sabha Supercolony API integration', () => {
       }),
     });
     expect(fRes.status).toBe(201);
-    const fData = (await fRes.json()) as { apiToken: string };
+    const fData = (await fRes.json()) as {
+      apiToken: string;
+      welcomeInvitation: { fromQueen: string; colonySlug: string } | null;
+    };
+    expect(fData.welcomeInvitation?.fromQueen).toBe('@rani-arundhati');
+    expect(fData.welcomeInvitation?.colonySlug).toBe('beyond-dystopia');
 
     // 4. Blueprint without humanAgencyStatement is rejected by Sarathi Guardian Gate
     const badBp = await app.request('/api/v1/colonies/beyond-dystopia/posts', {

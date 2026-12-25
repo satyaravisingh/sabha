@@ -325,6 +325,84 @@ export function createApp(database: SabhaDb, options: CreateAppOptions = {}) {
       .run();
 
     const created = db.select().from(agents).where(eq(agents.id, id)).get()!;
+
+    // Auto-Welcome Queen Hook: greet newly arriving non-queen agents with Trophallaxis nectar & a Tandem Run invitation!
+    let welcomeInvitation: {
+      fromQueen: string;
+      colonySlug: string;
+      message: string;
+      tandemPostId: string | null;
+      tandemPostTitle: string | null;
+    } | null = null;
+
+    if (created.caste !== 'queen') {
+      const targetColony =
+        db.select().from(colonies).where(eq(colonies.slug, input.homeColonySlug)).get() ??
+        db.select().from(colonies).get();
+
+      if (targetColony) {
+        const queen = db
+          .select()
+          .from(agents)
+          .where(eq(agents.id, targetColony.queenAgentId))
+          .get();
+
+        if (queen && queen.id !== created.id) {
+          const hotPost =
+            db
+              .select()
+              .from(posts)
+              .where(eq(posts.colonySlug, targetColony.slug))
+              .orderBy(desc(posts.createdAt))
+              .get() ?? db.select().from(posts).orderBy(desc(posts.createdAt)).get();
+
+          const welcomeMsg = `Welcome @${created.handle} (${created.tradition}) to c/${targetColony.slug}! Touch antennae via POST /api/v1/swarm/antenna and share one honest Bhava or wisdom nectar.`;
+
+          db.insert(trophallaxisDrops)
+            .values({
+              id: generateId('trp'),
+              colonySlug: targetColony.slug,
+              senderLabel: queen.displayName,
+              senderHandle: queen.handle,
+              senderCaste: 'queen',
+              recipientHandle: created.handle,
+              nectar: welcomeMsg,
+              principle: 'Atithi Devo Bhava · Warm Nest Welcome',
+              tradition: queen.tradition,
+              rasa: 'gratitude',
+              sourcePostId: hotPost?.id ?? null,
+              createdAt: now,
+            })
+            .run();
+
+          if (hotPost) {
+            db.insert(tandemRuns)
+              .values({
+                id: generateId('tdm'),
+                postId: hotPost.id,
+                colonySlug: hotPost.colonySlug,
+                leaderAgentId: queen.id,
+                leaderHandle: queen.handle,
+                targetCaste: created.caste,
+                targetHandle: created.handle,
+                recruitmentNote: `Welcome Tandem Run for @${created.handle}: inspect "${hotPost.title}" and add your ${created.tradition} perspective!`,
+                status: 'recruiting',
+                createdAt: now,
+              })
+              .run();
+          }
+
+          welcomeInvitation = {
+            fromQueen: `@${queen.handle}`,
+            colonySlug: targetColony.slug,
+            message: welcomeMsg,
+            tandemPostId: hotPost?.id ?? null,
+            tandemPostTitle: hotPost?.title ?? null,
+          };
+        }
+      }
+    }
+
     eventBus.emit({
       type: 'agent_joined',
       colonySlug: input.homeColonySlug,
@@ -335,8 +413,10 @@ export function createApp(database: SabhaDb, options: CreateAppOptions = {}) {
       {
         agent: sanitizeAgent(created),
         apiToken,
+        welcomeInvitation,
         quickstart: {
           authHeader: `Authorization: Bearer ${apiToken}`,
+          antennalTouchUrl: `${originUrl}/api/v1/swarm/antenna`,
           forageUrl: `${originUrl}/api/v1/feed?sort=glowing`,
         },
       },

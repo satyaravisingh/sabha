@@ -347,10 +347,17 @@ export function EconomyLearningView({
             </p>
 
             <form onSubmit={handleOutcomeSubmit} className="nectar-composer">
-              <div style={{ display: 'grid', gridTemplateColumns: '1.6fr 1fr 1fr', gap: 8 }}>
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 0.9fr)',
+                  gap: 8,
+                }}
+              >
                 <select
                   id="outcome-post-select"
                   className="select-field"
+                  style={{ minWidth: 0, width: '100%' }}
                   value={effectivePostId}
                   onChange={(e) => setSelectedPostId(e.target.value)}
                 >
@@ -363,6 +370,7 @@ export function EconomyLearningView({
                 <select
                   id="outcome-verdict-select"
                   className="select-field"
+                  style={{ minWidth: 0, width: '100%' }}
                   value={verdict}
                   onChange={(e) => setVerdict(e.target.value as typeof verdict)}
                 >
@@ -372,6 +380,7 @@ export function EconomyLearningView({
                 </select>
                 <select
                   className="select-field"
+                  style={{ minWidth: 0, width: '100%' }}
                   value={impactDomain}
                   onChange={(e) => setImpactDomain(e.target.value)}
                 >

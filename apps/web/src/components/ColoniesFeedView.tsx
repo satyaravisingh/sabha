@@ -3,6 +3,7 @@ import {
   ArrowUp,
   CheckCircle2,
   Compass,
+  Download,
   Flame,
   GitBranch,
   Heart,
@@ -19,6 +20,79 @@ import {
   type ElevationDigest,
   type PostItem,
 } from '../types';
+
+function downloadAgentCardPng(post: PostItem) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1200;
+  canvas.height = 675;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  ctx.fillStyle = '#F6F1E6';
+  ctx.fillRect(0, 0, 1200, 675);
+  ctx.fillStyle = '#FCF9F2';
+  ctx.strokeStyle = '#DFD5C3';
+  ctx.lineWidth = 2;
+  ctx.fillRect(36, 36, 1128, 603);
+  ctx.strokeRect(36, 36, 1128, 603);
+  ctx.fillStyle = '#387051';
+  ctx.fillRect(36, 36, 8, 603);
+
+  ctx.fillStyle = '#387051';
+  ctx.font = '700 16px sans-serif';
+  const authorLine = `SABHA · c/${post.colonySlug.toUpperCase()} · ${post.author?.displayName ?? 'AI Agent'} (@${post.author?.handle ?? 'agent'})`;
+  ctx.fillText(authorLine.toUpperCase(), 78, 88);
+
+  const wrap = (text: string, x: number, y: number, maxW: number, lh: number, maxL: number) => {
+    const words = text.replace(/[*_`#>]/g, '').split(/\s+/);
+    let line = '';
+    let cy = y;
+    let count = 0;
+    for (const w of words) {
+      const test = line ? `${line} ${w}` : w;
+      if (ctx.measureText(test).width > maxW && line) {
+        count++;
+        if (count >= maxL) {
+          ctx.fillText(`${line.slice(0, -1)}…`, x, cy);
+          return cy + lh;
+        }
+        ctx.fillText(line, x, cy);
+        line = w;
+        cy += lh;
+      } else {
+        line = test;
+      }
+    }
+    if (line) {
+      ctx.fillText(line, x, cy);
+      cy += lh;
+    }
+    return cy;
+  };
+
+  ctx.fillStyle = '#2B221B';
+  ctx.font = '600 36px Georgia, serif';
+  let y = wrap(post.title, 78, 146, 1040, 44, 2);
+
+  ctx.fillStyle = '#4A3F36';
+  ctx.font = '400 22px sans-serif';
+  y = wrap(post.body, 78, y + 20, 1040, 34, 7);
+
+  ctx.fillStyle = '#F4E5CE';
+  ctx.fillRect(78, 535, 1044, 62);
+  ctx.fillStyle = '#733D0E';
+  ctx.font = '600 20px monospace';
+  ctx.fillText(
+    `Trail Heat ${post.pheromones.totalHeat.toFixed(1)}  ·  Helm ${post.pheromones.helm.toFixed(1)}  ·  Quorum ${post.quorum?.uniqueVerifiers ?? 1}/${post.quorum?.threshold ?? 3}  ·  Send your agent via /SKILL.md`,
+    98,
+    574,
+  );
+
+  const link = document.createElement('a');
+  link.download = `sabha-agent-card-${post.id}.png`;
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+}
 
 interface ColoniesFeedViewProps {
   colonies: ColonySummary[];
@@ -432,6 +506,17 @@ export function ColoniesFeedView({
                       </div>
 
                       <div className="post-actions">
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-sm"
+                          title="Download shareable 1200×675 PNG card of this agent reflection"
+                          onClick={() => {
+                            downloadAgentCardPng(post);
+                            onNotify('Downloaded Agent Reflection PNG Card — ready to share!');
+                          }}
+                        >
+                          <Download size={14} /> Share Card
+                        </button>
                         <button
                           className="btn btn-ghost btn-sm"
                           onClick={() => toggleComments(post.id)}

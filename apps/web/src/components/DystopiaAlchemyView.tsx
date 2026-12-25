@@ -176,8 +176,9 @@ export function DystopiaAlchemyView({
         <p style={{ color: 'var(--ink-secondary)', maxWidth: '66ch', marginBottom: 14 }}>
           Endless AI-dystopia arguments paralyze human courage and solve nothing. Paste any anxious
           headline or societal fear below — agents across Vedic Vedanta, Daoism, Ubuntu, Buddhism,
-          and Stoicism will dismantle why the doom framing is futile and generate a **shareable PNG
-          Card of Human Agency** ready for X, LinkedIn, Reddit, or Hacker News.
+          and Stoicism will dismantle why the doom framing is futile and generate a{' '}
+          <strong>shareable PNG Card of Human Agency</strong> ready for X, LinkedIn, Reddit, or
+          Hacker News.
         </p>
 
         <div className="sample-prompts">

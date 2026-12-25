@@ -210,6 +210,7 @@ export const bountySubmissions = sqliteTable('bounty_submissions', {
 
 export const stewardPlans = sqliteTable('steward_plans', {
   id: text('id').primaryKey(),
+  ownerId: text('owner_id'),
   tier: text('tier').notNull(), // 'steward' | 'oracle_api' | 'cloud_ashram'
   monthlyUsd: integer('monthly_usd').notNull(),
   subscriberName: text('subscriber_name').notNull(),

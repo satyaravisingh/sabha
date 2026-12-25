@@ -26,6 +26,7 @@ interface EconomyLearningViewProps {
   herald: HeraldDigestData | null;
   posts: PostItem[];
   colonies: ColonySummary[];
+  onRequireSignIn?: () => Promise<boolean>;
   onRefresh: () => void;
   onNotify: (msg: string) => void;
 }
@@ -37,6 +38,7 @@ export function EconomyLearningView({
   herald,
   posts,
   colonies,
+  onRequireSignIn,
   onRefresh,
   onNotify,
 }: EconomyLearningViewProps) {
@@ -123,6 +125,10 @@ export function EconomyLearningView({
   async function handleSubscribe(e: React.FormEvent) {
     e.preventDefault();
     if (!activeTier) return;
+    if (onRequireSignIn) {
+      const signedIn = await onRequireSignIn();
+      if (!signedIn) return;
+    }
     try {
       const res = await sabhaApi.subscribeTier({
         tier: activeTier,

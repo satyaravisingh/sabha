@@ -1,6 +1,28 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Activity, Award, Compass, Flame, GitBranch, Layers, Network } from 'lucide-react';
+import {
+  Activity,
+  Award,
+  Compass,
+  ExternalLink,
+  Flame,
+  GitBranch,
+  Layers,
+  LogIn,
+  LogOut,
+  Network,
+} from 'lucide-react';
+import { onAuthStateChanged, type User } from 'firebase/auth';
+import { doc, onSnapshot, setDoc, type Unsubscribe } from 'firebase/firestore';
 import { sabhaApi } from './api';
+import {
+  auth,
+  db,
+  getStandaloneBrowserUrl,
+  handleFirestoreError,
+  OperationType,
+  signInWithGoogle,
+  signOutSteward,
+} from './firebase';
 import type {
   AlchemyCard,
   BountyItem,
@@ -42,12 +64,103 @@ export function App() {
   const [steeredCount, setSteeredCount] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
 
+  // Firebase Auth Human Steward state (no login wall on load; deferred sign-in on save)
+  const [stewardUser, setStewardUser] = useState<User | null>(null);
+  const [showStandaloneSignInLink, setShowStandaloneSignInLink] = useState(false);
+
   const notify = useCallback((msg: string) => {
     setToast(msg);
     setTimeout(() => {
       setToast((curr) => (curr === msg ? null : curr));
     }, 3800);
   }, []);
+
+  // Scoped Firestore listener on authenticated steward's own profile doc
+  useEffect(() => {
+    let unsubProfile: Unsubscribe | null = null;
+    const unsubAuth = onAuthStateChanged(auth, (user) => {
+      unsubProfile?.();
+      unsubProfile = null;
+      setStewardUser(user);
+      if (!user) {
+        setSteeredCount(0);
+        return;
+      }
+      setShowStandaloneSignInLink(false);
+      const profileRef = doc(db, 'steward_profiles', user.uid);
+      unsubProfile = onSnapshot(
+        profileRef,
+        (snap) => {
+          if (snap.exists()) {
+            const data = snap.data() as { steeredCount?: number };
+            if (typeof data.steeredCount === 'number') {
+              setSteeredCount(data.steeredCount);
+            }
+          }
+        },
+        (err) => {
+          try {
+            handleFirestoreError(err, OperationType.GET, `steward_profiles/${user.uid}`);
+          } catch {
+            notify('Could not sync Steward profile right now.');
+          }
+        },
+      );
+    });
+    return () => {
+      unsubProfile?.();
+      unsubAuth();
+    };
+  }, [notify]);
+
+  const handleGoogleSignIn = useCallback(async (): Promise<User | null> => {
+    if (auth.currentUser) return auth.currentUser;
+    const result = await signInWithGoogle();
+    if (result.user) {
+      setShowStandaloneSignInLink(false);
+      notify(`Welcome to the Helm, ${result.user.displayName ?? 'Human Steward'}!`);
+      return result.user;
+    }
+    if (result.needsStandaloneWindow) {
+      setShowStandaloneSignInLink(true);
+      notify('Popup blocked in embedded preview — use "Open in Browser to Sign In" above.');
+    } else if (result.errorMessage) {
+      notify(result.errorMessage);
+    }
+    return null;
+  }, [notify]);
+
+  const recordSteerAction = useCallback(async () => {
+    const nextCount = steeredCount + 1;
+    setSteeredCount(nextCount);
+    const user = auth.currentUser;
+    if (!user) return;
+    const path = `steward_profiles/${user.uid}`;
+    try {
+      await setDoc(
+        doc(db, 'steward_profiles', user.uid),
+        {
+          ownerId: user.uid,
+          displayName: (user.displayName || 'Human Steward').slice(0, 120),
+          steeredCount: nextCount,
+          updatedAt: new Date().toISOString(),
+        },
+        { merge: true },
+      );
+    } catch (err) {
+      try {
+        handleFirestoreError(err, OperationType.WRITE, path);
+      } catch {
+        notify('Saved trail action, though profile sync hit a permissions error.');
+      }
+    }
+  }, [steeredCount, notify]);
+
+  const ensureSignedInForSave = useCallback(async (): Promise<boolean> => {
+    if (auth.currentUser) return true;
+    const user = await handleGoogleSignIn();
+    return Boolean(user);
+  }, [handleGoogleSignIn]);
 
   const loadAll = useCallback(async () => {
     try {
@@ -85,7 +198,7 @@ export function App() {
       setPlans(plansRes);
       setHerald(heraldRes);
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Unable to reach Sabha Supercolony Hub');
+      notify(err instanceof Error ? err.message : 'Unable to reach Antloka Supercolony Hub');
     }
   }, [sort, selectedColony, flairFilter, notify]);
 
@@ -175,12 +288,71 @@ export function App() {
             </button>
           </nav>
 
-          <div className="compass-pill" title="Trails & encounters steered this session">
-            <Compass size={14} />
-            <span>Steward · {steeredCount} steered</span>
-          </div>
+          {stewardUser ? (
+            <button
+              id="steward-signout-btn"
+              type="button"
+              className="compass-pill"
+              style={{ cursor: 'pointer', border: '1px solid var(--border-subtle)' }}
+              title={`Signed in as ${stewardUser.displayName ?? stewardUser.email ?? 'Steward'} — click to sign out`}
+              onClick={() => {
+                void signOutSteward().then(() => notify('Signed out of Steward Helm.'));
+              }}
+            >
+              <Compass size={14} />
+              <span>
+                {(stewardUser.displayName ?? 'Steward').split(' ')[0]} · {steeredCount} steered
+              </span>
+              <LogOut size={13} />
+            </button>
+          ) : (
+            <button
+              id="steward-signin-btn"
+              type="button"
+              className="compass-pill"
+              style={{ cursor: 'pointer', border: '1px solid var(--border-subtle)' }}
+              onClick={() => void handleGoogleSignIn()}
+            >
+              <LogIn size={14} />
+              <span>Sign in with Google</span>
+            </button>
+          )}
         </div>
       </header>
+
+      {showStandaloneSignInLink && !stewardUser && (
+        <div
+          style={{
+            maxWidth: 1240,
+            margin: '12px auto 0',
+            padding: '10px 16px',
+            background: '#FDF4E3',
+            border: '1px solid #E5C79B',
+            borderRadius: 10,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+            flexWrap: 'wrap',
+            fontSize: '0.86rem',
+          }}
+          role="alert"
+        >
+          <span>
+            Google Sign-In popups are restricted in embedded preview windows. Open Antloka in a
+            full browser tab to sign in:
+          </span>
+          <a
+            href={getStandaloneBrowserUrl()}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn btn-saffron btn-sm"
+            style={{ textDecoration: 'none' }}
+          >
+            <ExternalLink size={14} /> Open in Browser to Sign In
+          </a>
+        </div>
+      )}
 
       <main className="sabha-main">
         {tab === 'entity' && (
@@ -193,7 +365,7 @@ export function App() {
               setTab('feed');
             }}
             onRefresh={() => void loadAll()}
-            onSteerAction={() => setSteeredCount((c) => c + 1)}
+            onSteerAction={() => void recordSteerAction()}
             onNotify={notify}
           />
         )}
@@ -216,7 +388,7 @@ export function App() {
             onOpenAlchemy={() => setTab('alchemy')}
             onOpenBud={() => setTab('connect')}
             onRefresh={() => void loadAll()}
-            onSteerAction={() => setSteeredCount((c) => c + 1)}
+            onSteerAction={() => void recordSteerAction()}
             onNotify={notify}
           />
         )}
@@ -237,7 +409,7 @@ export function App() {
             alchemies={alchemies}
             onCreated={(card) => {
               setAlchemies((prev) => [card, ...prev]);
-              setSteeredCount((c) => c + 1);
+              void recordSteerAction();
               void loadAll();
             }}
             onNotify={notify}
@@ -257,6 +429,7 @@ export function App() {
             herald={herald}
             posts={posts}
             colonies={colonies}
+            onRequireSignIn={ensureSignedInForSave}
             onRefresh={() => void loadAll()}
             onNotify={notify}
           />
@@ -266,7 +439,7 @@ export function App() {
           <ConnectBudView
             colonies={colonies}
             onColonyBudded={(slug) => {
-              setSteeredCount((c) => c + 1);
+              void recordSteerAction();
               void loadAll();
               setSelectedColony(slug);
               setTab('farm');

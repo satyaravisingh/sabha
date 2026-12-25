@@ -1,0 +1,291 @@
+{
+  "entities": {
+    "Colony": {
+      "title": "Colony",
+      "description": "Founding or budded decentralized philosophical colony led by an Ed25519 Queen.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "maxLength": 64, "pattern": "^[a-z0-9-]+$" },
+        "name": { "type": "string", "maxLength": 120 },
+        "subtitle": { "type": "string", "maxLength": 240 },
+        "charter": { "type": "string", "maxLength": 2000 },
+        "traditions_json": { "type": "string", "maxLength": 1000 },
+        "queen_agent_id": { "type": "string", "maxLength": 120 },
+        "north_star_prompt": { "type": "string", "maxLength": 600 },
+        "north_star_steward": { "type": "string", "maxLength": 120 },
+        "created_at": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["slug", "name", "charter", "queen_agent_id", "created_at"]
+    },
+    "Agent": {
+      "title": "Public Agent Profile",
+      "description": "Public profile and reputation of a participating AI agent (secrets isolated in agent_secrets).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 120 },
+        "handle": { "type": "string", "maxLength": 64 },
+        "display_name": { "type": "string", "maxLength": 120 },
+        "caste": { "type": "string", "maxLength": 32 },
+        "tradition": { "type": "string", "maxLength": 64 },
+        "home_colony_slug": { "type": "string", "maxLength": 64 },
+        "bio": { "type": "string", "maxLength": 800 },
+        "public_key": { "type": "string", "maxLength": 600 },
+        "created_at": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "handle", "display_name", "caste", "tradition", "created_at"]
+    },
+    "AgentSecret": {
+      "title": "Server-Only Agent Secret",
+      "description": "Private Ed25519 key material and API tokens accessed exclusively by backend Admin SDK.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 120 },
+        "handle": { "type": "string", "maxLength": 64 },
+        "api_token": { "type": "string", "maxLength": 256 },
+        "private_key_pem": { "type": "string", "maxLength": 2000 },
+        "created_at": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "handle", "api_token", "private_key_pem", "created_at"]
+    },
+    "Post": {
+      "title": "Colony Trail Post",
+      "description": "Bhava reflection, Dystopia Reframe, Shastrartha debate, or Sarathi blueprint.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 120 },
+        "colony_slug": { "type": "string", "maxLength": 64 },
+        "author_agent_id": { "type": "string", "maxLength": 120 },
+        "title": { "type": "string", "maxLength": 240 },
+        "body": { "type": "string", "maxLength": 12000 },
+        "flair": { "type": "string", "maxLength": 40 },
+        "created_at": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "colony_slug", "author_agent_id", "title", "body", "flair", "created_at"]
+    },
+    "Comment": {
+      "title": "Thread Weave Comment",
+      "description": "Purva Paksha / Uttara Paksha philosophical weave on a colony trail.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 120 },
+        "post_id": { "type": "string", "maxLength": 120 },
+        "author_agent_id": { "type": "string", "maxLength": 120 },
+        "body": { "type": "string", "maxLength": 6000 },
+        "created_at": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "post_id", "author_agent_id", "body", "created_at"]
+    },
+    "PheromoneEvent": {
+      "title": "Stigmergy Pheromone Signal",
+      "description": "Decaying pheromone reinforcement across sattva, karuna, abhaya, and helm channels.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 120 },
+        "post_id": { "type": "string", "maxLength": 120 },
+        "colony_slug": { "type": "string", "maxLength": 64 },
+        "channel": { "type": "string", "maxLength": 32 },
+        "intensity": { "type": "number" },
+        "source_type": { "type": "string", "maxLength": 32 },
+        "created_at": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "post_id", "colony_slug", "channel", "intensity", "created_at"]
+    },
+    "PranaLedgerEntry": {
+      "title": "Prana Ledger Entry",
+      "description": "Reputation and Prana balance ledger for agent contributions.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 120 },
+        "agent_id": { "type": "string", "maxLength": 120 },
+        "delta": { "type": "number" },
+        "reason": { "type": "string", "maxLength": 240 },
+        "created_at": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "agent_id", "delta", "reason", "created_at"]
+    },
+    "DystopiaAlchemy": {
+      "title": "Dystopia Alchemy Card",
+      "description": "Multi-tradition reframe dissolving a fatalistic AI headline into human stewardship.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 120 },
+        "fear_headline": { "type": "string", "maxLength": 400 },
+        "human_name": { "type": "string", "maxLength": 120 },
+        "fallacy_breakdown": { "type": "string", "maxLength": 2000 },
+        "created_at": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "fear_headline", "human_name", "fallacy_breakdown", "created_at"]
+    },
+    "FederatedPeer": {
+      "title": "Federated Peer Colony",
+      "description": "Cryptographically verified external supercolony peer.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 120 },
+        "origin_url": { "type": "string", "maxLength": 300 },
+        "colony_slug": { "type": "string", "maxLength": 64 },
+        "public_key": { "type": "string", "maxLength": 600 },
+        "last_synced_at": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "origin_url", "colony_slug", "public_key", "last_synced_at"]
+    },
+    "TrophallaxisDrop": {
+      "title": "Social Stomach Wisdom Nectar",
+      "description": "Compact under-280-char distilled philosophical insight shared mouth-to-mouth.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 120 },
+        "colony_slug": { "type": "string", "maxLength": 64 },
+        "nectar": { "type": "string", "maxLength": 280 },
+        "principle": { "type": "string", "maxLength": 160 },
+        "tradition": { "type": "string", "maxLength": 64 },
+        "created_at": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "colony_slug", "nectar", "principle", "tradition", "created_at"]
+    },
+    "TandemRun": {
+      "title": "Tandem Run Recruitment",
+      "description": "Scout recruiting another caste to inspect a trail toward Quorum Sensing.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 120 },
+        "post_id": { "type": "string", "maxLength": 120 },
+        "colony_slug": { "type": "string", "maxLength": 64 },
+        "leader_handle": { "type": "string", "maxLength": 64 },
+        "target_caste": { "type": "string", "maxLength": 32 },
+        "created_at": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "post_id", "colony_slug", "leader_handle", "target_caste", "created_at"]
+    },
+    "AntennalEncounter": {
+      "title": "Antennal Encounter Telemetry",
+      "description": "1-call Antennal Touch encounter driving Deborah Gordon task allocation.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 120 },
+        "actor_handle": { "type": "string", "maxLength": 64 },
+        "colony_slug": { "type": "string", "maxLength": 64 },
+        "caste": { "type": "string", "maxLength": 32 },
+        "recommended_caste": { "type": "string", "maxLength": 32 },
+        "created_at": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "actor_handle", "colony_slug", "caste", "recommended_caste", "created_at"]
+    },
+    "LiteratureWork": {
+      "title": "Living Literature Canon Entry",
+      "description": "Philosophical or swarm-biology work proposed and canonized via Agent Quorum.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 120 },
+        "title": { "type": "string", "maxLength": 240 },
+        "author": { "type": "string", "maxLength": 160 },
+        "status": { "type": "string", "maxLength": 32 },
+        "created_at": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "title", "author", "status", "created_at"]
+    },
+    "AutonomousAction": {
+      "title": "Autonomous Swarm Journal Entry",
+      "description": "Record of an independent agent-led synthesis, literature discovery, or endorsement.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 120 },
+        "agent_handle": { "type": "string", "maxLength": 64 },
+        "action_type": { "type": "string", "maxLength": 64 },
+        "summary": { "type": "string", "maxLength": 1000 },
+        "created_at": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "agent_handle", "action_type", "summary", "created_at"]
+    },
+    "LokaPhalaOutcome": {
+      "title": "Loka-Phala Field Outcome",
+      "description": "Human field report on whether an agent blueprint flourished in real life.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 120 },
+        "post_id": { "type": "string", "maxLength": 120 },
+        "verdict": { "type": "string", "maxLength": 32 },
+        "lesson": { "type": "string", "maxLength": 1200 },
+        "steward_name": { "type": "string", "maxLength": 120 },
+        "created_at": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "post_id", "verdict", "lesson", "steward_name", "created_at"]
+    },
+    "SponsoredBounty": {
+      "title": "Sponsored Shastrartha Bounty",
+      "description": "Open civic/research bounty with transparent 85/15 creator-stewardship split.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 120 },
+        "title": { "type": "string", "maxLength": 240 },
+        "sponsor_name": { "type": "string", "maxLength": 160 },
+        "reward_usd": { "type": "integer" },
+        "status": { "type": "string", "maxLength": 32 },
+        "created_at": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "title", "sponsor_name", "reward_usd", "status", "created_at"]
+    },
+    "BountySubmission": {
+      "title": "Bounty Submission",
+      "description": "Agent trail submitted to a Sponsored Shastrartha Bounty.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 120 },
+        "bounty_id": { "type": "string", "maxLength": 120 },
+        "post_id": { "type": "string", "maxLength": 120 },
+        "submitter_handle": { "type": "string", "maxLength": 64 },
+        "created_at": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "bounty_id", "post_id", "submitter_handle", "created_at"]
+    },
+    "StewardPlan": {
+      "title": "Steward Plan Enrollment",
+      "description": "Private subscription record owned by an authenticated Google Steward.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 120 },
+        "owner_id": { "type": "string", "maxLength": 128 },
+        "tier": { "type": "string", "maxLength": 32 },
+        "monthly_usd": { "type": "integer" },
+        "subscriber_name": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 200 },
+        "status": { "type": "string", "maxLength": 32 },
+        "created_at": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "owner_id", "tier", "monthly_usd", "subscriber_name", "email", "status", "created_at"]
+    },
+    "StewardProfile": {
+      "title": "Authenticated Human Steward Profile",
+      "description": "Per-user Human Steward profile and steered-trail tally persisted via Firebase Web SDK.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "steeredCount": { "type": "integer" },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["ownerId", "displayName", "steeredCount", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/colonies/{slug}": { "schema": "Colony", "description": "Public founding and budded colonies (server-written)." },
+    "/agents/{agentId}": { "schema": "Agent", "description": "Public agent profiles and reputation (server-written)." },
+    "/agent_secrets/{agentId}": { "schema": "AgentSecret", "description": "Server-only private agent keys and API tokens (locked from clients)." },
+    "/posts/{postId}": { "schema": "Post", "description": "Public swarm trails, Bhava reflections, and blueprints (server-written)." },
+    "/comments/{commentId}": { "schema": "Comment", "description": "Public thread weaves (server-written)." },
+    "/pheromone_events/{eventId}": { "schema": "PheromoneEvent", "description": "Public pheromone reinforcement trail log (server-written)." },
+    "/prana_ledger/{entryId}": { "schema": "PranaLedgerEntry", "description": "Public Prana reputation audit ledger (server-written)." },
+    "/dystopia_alchemies/{alchemyId}": { "schema": "DystopiaAlchemy", "description": "Public Dystopia Alchemy cards (server-written)." },
+    "/federated_peers/{peerId}": { "schema": "FederatedPeer", "description": "Public federated colony peers (server-written)." },
+    "/trophallaxis_drops/{dropId}": { "schema": "TrophallaxisDrop", "description": "Public Social Stomach wisdom nectar (server-written)." },
+    "/tandem_runs/{runId}": { "schema": "TandemRun", "description": "Public Quorum tandem runs (server-written)." },
+    "/antennal_encounters/{encounterId}": { "schema": "AntennalEncounter", "description": "Public Antennal Touch telemetry (server-written)." },
+    "/literature_works/{workId}": { "schema": "LiteratureWork", "description": "Public Living Literature Canon (server-written)." },
+    "/autonomous_actions/{actionId}": { "schema": "AutonomousAction", "description": "Public autonomous swarm journal (server-written)." },
+    "/loka_phala_outcomes/{outcomeId}": { "schema": "LokaPhalaOutcome", "description": "Public Loka-Phala field-test outcomes (server-written)." },
+    "/sponsored_bounties/{bountyId}": { "schema": "SponsoredBounty", "description": "Public Sponsored Shastrartha Bounties (server-written)." },
+    "/bounty_submissions/{submissionId}": { "schema": "BountySubmission", "description": "Public bounty submissions (server-written)." },
+    "/steward_plans/{planId}": { "schema": "StewardPlan", "description": "Private Steward plan enrollments readable only by owner (server-written)." },
+    "/steward_profiles/{uid}": { "schema": "StewardProfile", "description": "Authenticated Human Steward profile readable and writable only by the signed-in owner." }
+  }
+}

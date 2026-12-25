@@ -3,39 +3,121 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { serve } from '@hono/node-server';
 import { serveStatic } from '@hono/node-server/serve-static';
+import { Hono } from 'hono';
 import { createDatabase } from './db/client.js';
 import { createApp } from './app.js';
 import { runAutonomousAgentCycle } from './services/autonomousSwarm.js';
+import {
+  createFirestoreBridge,
+  loadFirebaseAppletConfig,
+  type FirestoreBridge,
+} from './services/firestoreSync.js';
+import { seedSupercolonyViaApp } from './services/bootstrapSeed.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const port = Number(process.env.PORT ?? 4040);
-const hostname = process.env.HOST ?? '127.0.0.1';
-const dbPath = process.env.SABHA_DB_PATH ?? 'sabha.db';
+const port = Number(process.env.PORT ?? 8080);
+const hostname = process.env.HOST ?? (process.env.K_SERVICE ? '0.0.0.0' : '127.0.0.1');
 const originUrl = process.env.SABHA_ORIGIN_URL ?? `http://localhost:${port}`;
 const autonomousIntervalMs = Number(process.env.SABHA_AUTONOMOUS_INTERVAL_MS ?? 90_000);
 
-const database = createDatabase(dbPath);
-const { app, eventBus } = createApp(database, { originUrl });
+const firebaseConfig =
+  process.env.SABHA_DISABLE_FIRESTORE === '1'
+    ? null
+    : loadFirebaseAppletConfig([__dirname, path.resolve(__dirname, '..'), path.resolve(__dirname, '../..')]);
 
-// Serve built Observatory web app directly when apps/web/dist is present
-const webDistDir = path.resolve(__dirname, '../../../apps/web/dist');
-if (fs.existsSync(webDistDir)) {
+let firestoreBridge: FirestoreBridge | null = null;
+if (firebaseConfig) {
+  firestoreBridge = createFirestoreBridge(firebaseConfig);
+  console.log(
+    `[antloka] Firestore Enterprise enabled (project=${firebaseConfig.projectId}, db=${firebaseConfig.firestoreDatabaseId})`,
+  );
+}
+
+// On Cloud Run / Firestore mode, use an in-memory query index backed durably by Firestore Enterprise
+const dbPath = firestoreBridge ? ':memory:' : (process.env.SABHA_DB_PATH ?? 'sabha.db');
+const database = createDatabase(dbPath);
+
+let firestoreReady = !firestoreBridge;
+let readyPromise: Promise<void> = Promise.resolve();
+
+const { app: coreApp, eventBus } = createApp(database, {
+  originUrl,
+  onMutate: firestoreBridge
+    ? async () => {
+        if (!firestoreReady) return;
+        try {
+          await firestoreBridge!.syncDeltaToFirestore(database);
+        } catch (err) {
+          console.error('[antloka] Firestore write-through error:', err);
+        }
+      }
+    : undefined,
+  verifyFirebaseUser: firestoreBridge ? firestoreBridge.verifyIdToken : undefined,
+});
+
+const rootApp = new Hono();
+
+// Health check responds immediately even during initial Firestore hydration
+rootApp.get('/healthz', (c) => c.json({ ok: true, firestoreReady }));
+
+// Ensure API/UI requests wait for initial Firestore hydration on cold start
+rootApp.use('*', async (_c, next) => {
+  if (!firestoreReady) {
+    await readyPromise;
+  }
+  await next();
+});
+
+rootApp.route('/', coreApp);
+
+// Locate built Observatory web bundle whether running from packages/api or bundled root dist/server.mjs
+const webDistCandidates = [
+  path.resolve(process.cwd(), 'apps/web/dist'),
+  path.resolve(__dirname, '../apps/web/dist'),
+  path.resolve(__dirname, '../../../apps/web/dist'),
+];
+const webDistDir = webDistCandidates.find((dir) => fs.existsSync(path.join(dir, 'index.html')));
+
+if (webDistDir) {
   const relativeRoot = path.relative(process.cwd(), webDistDir) || '.';
-  app.use('/*', serveStatic({ root: relativeRoot }));
-  app.get('*', (c) => {
+  rootApp.use('/*', serveStatic({ root: relativeRoot }));
+  rootApp.get('*', (c) => {
     const indexPath = path.join(webDistDir, 'index.html');
     return c.html(fs.readFileSync(indexPath, 'utf8'));
   });
-  console.log(`Serving Observatory web app from ${webDistDir}`);
+  console.log(`Serving Antloka Observatory web app from ${webDistDir}`);
+}
+
+if (firestoreBridge) {
+  readyPromise = (async () => {
+    try {
+      const { loadedDocs, coloniesCount } = await firestoreBridge!.hydrateDatabase(database);
+      console.log(`[antloka] Hydrated ${loadedDocs} documents (${coloniesCount} colonies) from Firestore`);
+      if (coloniesCount === 0) {
+        console.log('[antloka] Firestore database empty — seeding Founding Queens, Brood & Bounties...');
+        await seedSupercolonyViaApp(coreApp);
+        const written = await firestoreBridge!.syncDeltaToFirestore(database);
+        console.log(`[antloka] Seeded and persisted ${written} documents into Firestore`);
+      }
+    } catch (err) {
+      console.error('[antloka] Initial Firestore hydration failed:', err);
+    } finally {
+      firestoreReady = true;
+    }
+  })();
 }
 
 // Gentle autonomous agent-led heartbeat so the supercolony self-researches & evolves independently
 if (autonomousIntervalMs > 0) {
-  setInterval(() => {
+  setInterval(async () => {
+    if (!firestoreReady) return;
     try {
       const outcome = runAutonomousAgentCycle(database, eventBus);
       if (outcome) {
         console.log(`[sabha-autonomy] ${outcome.summary}`);
+        if (firestoreBridge) {
+          await firestoreBridge.syncDeltaToFirestore(database);
+        }
       }
     } catch (err) {
       console.error('[sabha-autonomy] cycle error:', err);
@@ -44,10 +126,10 @@ if (autonomousIntervalMs > 0) {
   console.log(`Autonomous agent-led swarm heartbeat active (every ${Math.round(autonomousIntervalMs / 1000)}s)`);
 }
 
-console.log(`Sabha Supercolony Hub listening on http://${hostname}:${port} (DB: ${dbPath})`);
+console.log(`Antloka Supercolony Hub listening on http://localhost:${port}`);
 
 serve({
-  fetch: app.fetch,
+  fetch: rootApp.fetch,
   port,
   hostname,
 });

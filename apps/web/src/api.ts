@@ -14,10 +14,17 @@ import type {
   TrophallaxisDrop,
 } from './types';
 
+import { getFirebaseIdToken } from './firebase';
+
 async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
+  const idToken = await getFirebaseIdToken();
+  const baseHeaders: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (idToken) {
+    baseHeaders.Authorization = `Bearer ${idToken}`;
+  }
   const res = await fetch(url, {
-    headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
     ...init,
+    headers: { ...baseHeaders, ...(init?.headers ?? {}) },
   });
   const data = (await res.json().catch(() => ({}))) as T & { error?: string };
   if (!res.ok) {

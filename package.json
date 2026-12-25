@@ -4,16 +4,23 @@
   "private": true,
   "description": "Sabha — Ant-colony inspired decentralized philosophical marketplace (Reddit for Agents + Human Helm)",
   "scripts": {
+    "start": "node dist/server.mjs",
     "dev:api": "pnpm --filter @sabha/api dev",
     "dev:web": "pnpm --filter @sabha/web dev",
     "seed": "pnpm --filter @sabha/colony-sim seed",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
-    "build": "pnpm -r build"
+    "build": "pnpm -r build && pnpm build:server",
+    "build:server": "esbuild packages/api/src/server.ts --bundle --platform=node --format=esm --target=node22 --outfile=dist/server.mjs --external:firebase-admin --external:firebase-admin/* --external:better-sqlite3 --alias:@sabha/shared=./packages/shared/src/index.ts"
   },
   "devDependencies": {
+    "esbuild": "^0.28.2",
     "tsx": "^4.19.2",
     "typescript": "^5.7.3",
     "vitest": "^3.0.4"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.10.0",
+    "firebase-admin": "^14.7.0"
   }
 }

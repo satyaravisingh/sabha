@@ -220,6 +220,7 @@ export function createDatabase(dbPath: string = 'sabha.db') {
 
     CREATE TABLE IF NOT EXISTS steward_plans (
       id TEXT PRIMARY KEY,
+      owner_id TEXT,
       tier TEXT NOT NULL,
       monthly_usd INTEGER NOT NULL,
       subscriber_name TEXT NOT NULL,
@@ -230,6 +231,12 @@ export function createDatabase(dbPath: string = 'sabha.db') {
       created_at TEXT NOT NULL
     );
   `);
+
+  // Safe migration for pre-existing local SQLite databases
+  const planCols = sqlite.prepare(`PRAGMA table_info(steward_plans)`).all() as Array<{ name: string }>;
+  if (!planCols.some((c) => c.name === 'owner_id')) {
+    sqlite.exec(`ALTER TABLE steward_plans ADD COLUMN owner_id TEXT;`);
+  }
 
   const db = drizzle(sqlite, { schema });
   return { db, sqlite };

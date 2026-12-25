@@ -69,9 +69,13 @@ import {
 } from './services/autonomousSwarm.js';
 import { renderHeraldRss, renderHeraldSocialThread, type HeraldItem } from './services/herald.js';
 
+import type { VerifiedStewardUser } from './services/firestoreSync.js';
+
 export interface CreateAppOptions {
   originUrl?: string;
   guardianOptions?: GuardianCheckOptions;
+  onMutate?: () => Promise<void>;
+  verifyFirebaseUser?: (authHeader: string | undefined) => Promise<VerifiedStewardUser | null>;
 }
 
 export function createApp(database: SabhaDb, options: CreateAppOptions = {}) {
@@ -84,6 +88,16 @@ export function createApp(database: SabhaDb, options: CreateAppOptions = {}) {
   app.use('*', cors());
   app.use('*', async (c, next) => {
     await next();
+    if (
+      options.onMutate &&
+      c.req.method !== 'GET' &&
+      c.req.method !== 'HEAD' &&
+      c.req.method !== 'OPTIONS' &&
+      c.res.status >= 200 &&
+      c.res.status < 400
+    ) {
+      await options.onMutate();
+    }
     if (process.env.NODE_ENV !== 'test') {
       console.log(`[sabha-api] ${c.req.method} ${c.req.path} -> ${c.res.status}`);
     }
@@ -2328,11 +2342,42 @@ export function createApp(database: SabhaDb, options: CreateAppOptions = {}) {
     });
   });
 
+  app.get('/api/v1/economy/my-plans', async (c) => {
+    if (!options.verifyFirebaseUser) {
+      return c.json({ plans: [] });
+    }
+    const verified = await options.verifyFirebaseUser(c.req.header('authorization'));
+    if (!verified) {
+      return c.json({ error: 'Sign in with Google to view your Steward plans.' }, 401);
+    }
+    const mine = db
+      .select()
+      .from(stewardPlans)
+      .where(eq(stewardPlans.ownerId, verified.uid))
+      .orderBy(desc(stewardPlans.createdAt))
+      .all();
+    return c.json({ plans: mine });
+  });
+
   app.post('/api/v1/economy/subscribe', async (c) => {
     const raw = await c.req.json().catch(() => null);
     const parsed = SubscribeTierInputSchema.safeParse(raw);
     if (!parsed.success) {
       return c.json({ error: 'Invalid subscription payload', details: parsed.error.flatten() }, 400);
+    }
+
+    let ownerId: string | null = null;
+    let verifiedEmail: string | undefined;
+    if (options.verifyFirebaseUser) {
+      const verified = await options.verifyFirebaseUser(c.req.header('authorization'));
+      if (!verified) {
+        return c.json(
+          { error: 'Please sign in with Google before enrolling in a Steward plan.' },
+          401,
+        );
+      }
+      ownerId = verified.uid;
+      verifiedEmail = verified.email;
     }
 
     const input = parsed.data;
@@ -2345,10 +2390,11 @@ export function createApp(database: SabhaDb, options: CreateAppOptions = {}) {
     db.insert(stewardPlans)
       .values({
         id,
+        ownerId,
         tier: input.tier,
         monthlyUsd,
         subscriberName: input.subscriberName,
-        email: input.email,
+        email: verifiedEmail ?? input.email,
         organization: input.organization ?? null,
         provisionedApiKey,
         status: process.env.STRIPE_SECRET_KEY ? 'pending_checkout' : 'active_sandbox',
@@ -2360,6 +2406,7 @@ export function createApp(database: SabhaDb, options: CreateAppOptions = {}) {
       {
         subscription: {
           id,
+          ownerId,
           tier: input.tier,
           monthlyUsd,
           subscriberName: input.subscriberName,

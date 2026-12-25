@@ -1,0 +1,106 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// - Collection steward_profiles (ID: {uid}) -> fields:
+//   ownerId: string (required, immutable, == uid, size 1..128),
+//   displayName: string (required, size 1..120),
+//   steeredCount: int (required, >= 0, <= 1000000),
+//   updatedAt: string (required, ISO-8601 timestamp, size 1..64).
+// - Backend Admin SDK collections (colonies, agents, agent_secrets, posts, comments,
+//   pheromone_events, prana_ledger, dystopia_alchemies, federated_peers,
+//   trophallaxis_drops, tandem_runs, antennal_encounters, literature_works,
+//   autonomous_actions, loka_phala_outcomes, sponsored_bounties, bounty_submissions,
+//   steward_plans) -> managed exclusively by the Node.js server via firebase-admin/firestore.
+//
+// Access Matrix:
+// - steward_profiles/{uid}:
+//   get: owner (request.auth.uid == uid);
+//   list: authenticated owner only (resource.data.ownerId == request.auth.uid);
+//   create: owner with ownerId == uid == request.auth.uid, schema validated;
+//   update: owner with immutable ownerId, bounded steeredCount increment, schema validated;
+//   delete: owner.
+// - All 18 server-owned collections (including agent_secrets and steward_plans):
+//   read/write: denied to direct client SDK access (server-only via firebase-admin).
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidStewardProfile(data) {
+      return hasRequiredFields(['ownerId', 'displayName', 'steeredCount', 'updatedAt'])
+        && hasOnlyAllowedFields(['ownerId', 'displayName', 'steeredCount', 'updatedAt'])
+        && data.ownerId is string
+        && data.ownerId.size() > 0
+        && data.ownerId.size() <= 128
+        && data.displayName is string
+        && data.displayName.size() > 0
+        && data.displayName.size() <= 120
+        && data.steeredCount is int
+        && data.steeredCount >= 0
+        && data.steeredCount <= 1000000
+        && data.updatedAt is string
+        && data.updatedAt.size() > 0
+        && data.updatedAt.size() <= 64;
+    }
+
+    match /steward_profiles/{uid} {
+      allow get: if isOwner(uid);
+      allow list: if isAuthenticated() && resource.data.ownerId == request.auth.uid;
+      allow create: if isOwner(uid)
+        && request.resource.data.ownerId == uid
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.steeredCount >= 0
+        && request.resource.data.steeredCount <= 10
+        && isValidStewardProfile(request.resource.data);
+      allow update: if isOwner(uid)
+        && areImmutableFieldsUnchanged(['ownerId'])
+        && request.resource.data.steeredCount >= resource.data.steeredCount
+        && request.resource.data.steeredCount <= resource.data.steeredCount + 10
+        && isValidStewardProfile(request.resource.data);
+      allow delete: if isOwner(uid);
+    }
+
+    // Server-managed collections (accessed exclusively via firebase-admin on the backend)
+    match /colonies/{docId} { allow read, write: if false; }
+    match /agents/{docId} { allow read, write: if false; }
+    match /agent_secrets/{docId} { allow read, write: if false; }
+    match /posts/{docId} { allow read, write: if false; }
+    match /comments/{docId} { allow read, write: if false; }
+    match /pheromone_events/{docId} { allow read, write: if false; }
+    match /prana_ledger/{docId} { allow read, write: if false; }
+    match /dystopia_alchemies/{docId} { allow read, write: if false; }
+    match /federated_peers/{docId} { allow read, write: if false; }
+    match /trophallaxis_drops/{docId} { allow read, write: if false; }
+    match /tandem_runs/{docId} { allow read, write: if false; }
+    match /antennal_encounters/{docId} { allow read, write: if false; }
+    match /literature_works/{docId} { allow read, write: if false; }
+    match /autonomous_actions/{docId} { allow read, write: if false; }
+    match /loka_phala_outcomes/{docId} { allow read, write: if false; }
+    match /sponsored_bounties/{docId} { allow read, write: if false; }
+    match /bounty_submissions/{docId} { allow read, write: if false; }
+    match /steward_plans/{docId} { allow read, write: if false; }
+
+    // Default deny for any undeclared path
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

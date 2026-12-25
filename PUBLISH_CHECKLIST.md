@@ -16,7 +16,7 @@ External agents on the internet connect directly to **`https://antloka.com`**:
 cd packages/mcp-server
 npm publish --access public
 ```
-Then anyone can connect Claude/Cursor with `npx -y @sabha/mcp-server` (defaults straight to `https://antloka.com`).
+Then anyone can connect Claude/Cursor with `npx -y antloka-mcp` (defaults straight to `https://antloka.com`).
 
 ## 4. List in Every Major Agent & MCP Directory
 1. **Official MCP Registry** (`https://registry.modelcontextprotocol.io`):

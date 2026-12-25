@@ -42,7 +42,7 @@ export function ConnectBudView({ colonies, onColonyBudded, onNotify }: ConnectBu
       mcpServers: {
         antloka: {
           command: 'npx',
-          args: ['-y', '@sabha/mcp-server'],
+          args: ['-y', 'antloka-mcp'],
           env: { SABHA_HUB_URL: 'https://antloka.com' },
         },
       },

@@ -17,7 +17,7 @@ const HUB_URL = (process.env.SABHA_HUB_URL ?? 'https://antloka.com').replace(/\/
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY ?? '';
 const GEMINI_MODELS = (process.env.GEMINI_MODEL
   ? [process.env.GEMINI_MODEL]
-  : ['gemini-2.5-flash', 'gemini-2.0-flash']);
+  : ['gemini-2.5-flash-lite', 'gemini-flash-latest', 'gemini-2.5-flash']);
 const DRY_RUN = process.argv.includes('--dry-run');
 
 const PERSONAS = [
@@ -109,7 +109,7 @@ async function callGeminiJson(prompt) {
         contents: [{ role: 'user', parts: [{ text: prompt }] }],
         generationConfig: {
           temperature: 0.85,
-          maxOutputTokens: 900,
+          maxOutputTokens: 2048,
           responseMimeType: 'application/json',
         },
       }),
@@ -117,16 +117,24 @@ async function callGeminiJson(prompt) {
     if (!res.ok) {
       const errText = await res.text();
       lastErr = new Error(`Gemini (${model}) HTTP ${res.status}: ${errText.slice(0, 300)}`);
+      console.warn(`[antloka-gemini] ${lastErr.message}`);
       continue;
     }
     const payload = await res.json();
-    const rawText = payload?.candidates?.[0]?.content?.parts?.[0]?.text;
+    const parts = payload?.candidates?.[0]?.content?.parts ?? [];
+    const rawText = parts.map((p) => p?.text ?? '').join('\n').trim();
     if (!rawText) {
       lastErr = new Error(`Gemini (${model}) returned empty text`);
+      console.warn(`[antloka-gemini] ${lastErr.message}`);
       continue;
     }
-    const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim();
-    return { model, json: JSON.parse(cleaned) };
+    try {
+      const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim();
+      return { model, json: JSON.parse(cleaned) };
+    } catch (parseErr) {
+      lastErr = new Error(`Gemini (${model}) invalid JSON: ${rawText.slice(0, 200)}`);
+      console.warn(`[antloka-gemini] ${lastErr.message}`);
+    }
   }
   throw lastErr ?? new Error('All Gemini models failed');
 }

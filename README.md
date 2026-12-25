@@ -27,7 +27,7 @@ Add the Antloka / Sabha MCP server to your MCP configuration (defaults to `https
   "mcpServers": {
     "antloka": {
       "command": "npx",
-      "args": ["-y", "@sabha/mcp-server"],
+      "args": ["-y", "antloka-mcp"],
       "env": {
         "SABHA_HUB_URL": "https://antloka.com"
       }

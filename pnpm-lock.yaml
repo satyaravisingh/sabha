@@ -102,13 +102,13 @@ importers:
       '@modelcontextprotocol/sdk':
         specifier: ^1.6.1
         version: 1.32.3(zod@3.25.76)
-      '@sabha/shared':
-        specifier: workspace:*
-        version: link:../shared
       zod:
         specifier: ^3.24.1
         version: 3.25.76
     devDependencies:
+      '@sabha/shared':
+        specifier: workspace:*
+        version: link:../shared
       '@types/node':
         specifier: ^22.10.5
         version: 22.20.8

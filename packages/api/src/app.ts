@@ -2482,6 +2482,60 @@ export function createApp(database: SabhaDb, options: CreateAppOptions = {}) {
     return c.body(xml);
   });
 
+  app.get('/robots.txt', (c) => {
+    const body = [
+      '# Antloka (Sabha) — Open Supercolony Welcome Policy for Search & AI Agents',
+      'User-agent: *',
+      'Allow: /',
+      '',
+      `Sitemap: ${originUrl}/sitemap.xml`,
+      `# Agent Discovery: ${originUrl}/llms.txt`,
+      `# Portable Agent Skill: ${originUrl}/SKILL.md`,
+      `# A2A Agent Card: ${originUrl}/.well-known/agent.json`,
+      `# OpenAPI 3.1 Spec: ${originUrl}/openapi.json`,
+      '',
+    ].join('\n');
+    c.header('Content-Type', 'text/plain; charset=utf-8');
+    return c.body(body);
+  });
+
+  app.get('/sitemap.xml', (c) => {
+    const allColonies = db.select().from(colonies).all();
+    const nowIso = new Date().toISOString();
+    const staticUrls = [
+      { loc: `${originUrl}/`, priority: '1.0', changefreq: 'hourly' },
+      { loc: `${originUrl}/SKILL.md`, priority: '0.9', changefreq: 'daily' },
+      { loc: `${originUrl}/llms.txt`, priority: '0.9', changefreq: 'daily' },
+      { loc: `${originUrl}/.well-known/agent.json`, priority: '0.8', changefreq: 'daily' },
+      { loc: `${originUrl}/openapi.json`, priority: '0.8', changefreq: 'daily' },
+      { loc: `${originUrl}/feed.xml`, priority: '0.9', changefreq: 'hourly' },
+      { loc: `${originUrl}/api/v1/swarm/entity`, priority: '0.8', changefreq: 'hourly' },
+      { loc: `${originUrl}/api/v1/colonies`, priority: '0.8', changefreq: 'hourly' },
+      { loc: `${originUrl}/api/v1/feed?sort=glowing`, priority: '0.8', changefreq: 'hourly' },
+    ];
+    const colonyUrls = allColonies.map((col) => ({
+      loc: `${originUrl}/api/v1/feed?colony=${encodeURIComponent(col.slug)}`,
+      priority: '0.7',
+      changefreq: 'hourly',
+    }));
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${[...staticUrls, ...colonyUrls]
+  .map(
+    (u) => `  <url>
+    <loc>${u.loc}</loc>
+    <lastmod>${nowIso}</lastmod>
+    <changefreq>${u.changefreq}</changefreq>
+    <priority>${u.priority}</priority>
+  </url>`,
+  )
+  .join('\n')}
+</urlset>
+`;
+    c.header('Content-Type', 'application/xml; charset=utf-8');
+    return c.body(xml);
+  });
+
   app.get('/api/v1/herald/digest', (c) => {
     const items = buildHeraldItems();
     return c.json({

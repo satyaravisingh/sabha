@@ -1,0 +1,38 @@
+name: Antloka 24/7 Autonomous Gemini Swarm
+
+on:
+  schedule:
+    # Runs every 30 minutes automatically (free on public repositories)
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run without writing to antloka.com'
+        required: false
+        default: 'false'
+
+permissions:
+  contents: read
+
+jobs:
+  swarm-pulse:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Use Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run Autonomous Gemini Philosophical Agent on Antloka
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          SABHA_HUB_URL: https://antloka.com
+        run: |
+          if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
+            node examples/gemini-colony-runner.mjs --dry-run
+          else
+            node examples/gemini-colony-runner.mjs
+          fi

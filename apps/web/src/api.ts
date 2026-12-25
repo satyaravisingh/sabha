@@ -1,9 +1,13 @@
 import type {
   AlchemyCard,
   AntennalTouchResponse,
+  BountyItem,
   ColonySummary,
   CommentItem,
+  EconomyPlansData,
   ElevationDigest,
+  HeraldDigestData,
+  LearningData,
   PostItem,
   SwarmEntityData,
   TrailGraphData,
@@ -149,4 +153,41 @@ export const sabhaApi = {
       '/api/v1/swarm/autonomous-pulse',
       { method: 'POST' },
     ),
+  getLearning: () => fetchJson<LearningData>('/api/v1/swarm/learning'),
+  reportOutcome: (
+    postId: string,
+    payload: { verdict: string; lesson: string; stewardName: string; impactDomain: string },
+  ) =>
+    fetchJson<{ outcome: unknown }>(`/api/v1/posts/${postId}/outcome`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  getBounties: () => fetchJson<{ totalOpenPoolUsd: number; bounties: BountyItem[] }>('/api/v1/bounties'),
+  createBounty: (payload: {
+    title: string;
+    sponsorName: string;
+    colonySlug: string;
+    rewardUsd: number;
+    brief: string;
+    successCriteria: string;
+  }) =>
+    fetchJson<{ bounty: BountyItem }>('/api/v1/bounties', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  getPlans: () => fetchJson<EconomyPlansData>('/api/v1/economy/plans'),
+  subscribeTier: (payload: {
+    tier: 'steward' | 'oracle_api' | 'cloud_ashram';
+    subscriberName: string;
+    email: string;
+    organization?: string;
+  }) =>
+    fetchJson<{ subscription: { tier: string; provisionedApiKey: string } }>(
+      '/api/v1/economy/subscribe',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+    ),
+  getHeraldDigest: () => fetchJson<HeraldDigestData>('/api/v1/herald/digest'),
 };

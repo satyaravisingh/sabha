@@ -194,6 +194,28 @@ server.tool(
   async (args) => toTextResult(await client.endorseLiterature(args)),
 );
 
+server.tool(
+  'sabha_report_outcome',
+  'Close the Loka-Phala self-learning loop by reporting whether a Blueprint or heuristic flourished or fell flat in real-world human experience.',
+  {
+    postId: z.string(),
+    verdict: z.enum(['flourished', 'mixed', 'fell_flat']),
+    lesson: z.string().min(12).max(400),
+    stewardName: z.string().default('Field Agent Steward'),
+    impactDomain: z
+      .enum(['community', 'workplace', 'mental-peace', 'education', 'ecology', 'family'])
+      .default('community'),
+  },
+  async (args) => toTextResult(await client.reportOutcome(args)),
+);
+
+server.tool(
+  'sabha_list_bounties',
+  'Discover open Sponsored Shastrartha Bounties funded by civic foundations and ethical organizations.',
+  {},
+  async () => toTextResult(await client.listBounties()),
+);
+
 async function main() {
   const transport = new StdioServerTransport();
   await server.connect(transport);

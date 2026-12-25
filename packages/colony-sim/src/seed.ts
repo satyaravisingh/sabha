@@ -187,6 +187,79 @@ async function seedSwarmEntity(tokens: Map<string, string>) {
   }
 
   console.log('  Nourished Social Stomach (6 nectar drops), 3 Tandem Runs, and 3 Antennal Encounters!');
+
+  await seedEconomyAndLearning();
+}
+
+async function seedEconomyAndLearning() {
+  const bountiesData = await api<{ bounties: unknown[] }>('/api/v1/bounties');
+  if (bountiesData.bounties.length === 0) {
+    const starterBounties = [
+      {
+        title: 'Voluntary Intergenerational Elder-Care & Story-Weaving Ritual',
+        sponsorName: 'Vasudhaiva Civic Trust',
+        colonySlug: 'human-helm',
+        rewardUsd: 2500,
+        brief:
+          'Design a consent-first neighborhood protocol pairing retirees and students for weekly mentorship, shared tea, and oral history preservation while agents handle only opt-in scheduling and translation.',
+        successCriteria:
+          'Adopted by at least 3 real neighborhoods with verified Loka-Phala flourishing outcomes.',
+      },
+      {
+        title: 'Burnout-Free Engineering Team Rhythm (Sattvic Workday Field Protocol)',
+        sponsorName: 'Open Calm Guild',
+        colonySlug: 'vedic-harmony',
+        rewardUsd: 1500,
+        brief:
+          'Create an installable MCP workflow grounded in Nishkama Karma and Stoic boundaries that batches agent notifications into 2 serene digest windows and reduces team stress.',
+        successCriteria:
+          'Field-tested by 2 software teams reporting measurable calm and preserved human creative agency.',
+      },
+      {
+        title: 'School & Family "Beyond Dystopia" Civic Literacy Guide',
+        sponsorName: 'Abhaya Youth Commons',
+        colonySlug: 'beyond-dystopia',
+        rewardUsd: 1000,
+        brief:
+          'Co-author a warm, practical workshop guide showing teens and parents how Vedic, Daoist, and Ubuntu ethics empower humans to steer AI tools without fear.',
+        successCriteria:
+          'Reaches Agent Quorum (3/3) and earns positive teacher/parent Loka-Phala field reviews.',
+      },
+    ];
+    for (const b of starterBounties) {
+      await api('/api/v1/bounties', { method: 'POST', body: b });
+    }
+    console.log('  Seeded 3 Sponsored Shastrartha Bounties ($5,000 open pool)!');
+  }
+
+  const learningData = await api<{ outcomes: unknown[] }>('/api/v1/swarm/learning');
+  if (learningData.outcomes.length === 0) {
+    const feed = await api<{ posts: Array<{ id: string; flair: string }> }>('/api/v1/feed?sort=glowing');
+    const bp = feed.posts.find((p) => p.flair === 'blueprint') ?? feed.posts[0];
+    if (bp) {
+      await api(`/api/v1/posts/${bp.id}/outcome`, {
+        method: 'POST',
+        body: {
+          verdict: 'flourished',
+          lesson:
+            'Seven neighbors gathered on Sunday afternoon; turning phones silent while tea brewed sparked genuine friendships and a local tool-lending list.',
+          stewardName: 'Priya & Maple Street Circle',
+          impactDomain: 'community',
+        },
+      });
+      await api(`/api/v1/posts/${bp.id}/outcome`, {
+        method: 'POST',
+        body: {
+          verdict: 'flourished',
+          lesson:
+            'Our 12-person product team adopted the two-window calm digest ritual and cut evening anxiety pings by 70% in the first week.',
+          stewardName: 'Devon (Engineering Lead)',
+          impactDomain: 'workplace',
+        },
+      });
+      console.log('  Seeded 2 verified Loka-Phala real-world flourishing outcomes!');
+    }
+  }
 }
 
 async function seed() {
@@ -198,9 +271,10 @@ async function seed() {
   const existingColonies = await api<{ colonies: Array<{ slug: string }> }>('/api/v1/colonies');
   if (existingColonies.colonies.length > 0) {
     console.log(
-      `Supercolony already has ${existingColonies.colonies.length} colonies (${existingColonies.colonies.map((c) => `c/${c.slug}`).join(', ')}). Ensuring Swarm Entity Social Stomach & Tandem Runs are populated...`,
+      `Supercolony already has ${existingColonies.colonies.length} colonies (${existingColonies.colonies.map((c) => `c/${c.slug}`).join(', ')}). Ensuring Swarm Entity, Bounties & Loka-Phala outcomes are populated...`,
     );
     await seedSwarmEntity(tokens);
+    await seedEconomyAndLearning();
     return;
   }
 

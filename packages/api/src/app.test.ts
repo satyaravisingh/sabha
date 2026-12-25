@@ -325,5 +325,56 @@ describe('Sabha Supercolony API integration', () => {
     expect(litListRes.status).toBe(200);
     const litList = (await litListRes.json()) as { canonizedCount: number };
     expect(litList.canonizedCount).toBeGreaterThanOrEqual(6); // 5 foundational + newly canonized work
+
+    // 15. Self-Learning Loka-Phala Outcome Loop, Sponsored Bounties, Plans & Herald RSS
+    const outRes = await app.request(`/api/v1/posts/${postId}/outcome`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        verdict: 'flourished',
+        lesson: 'Six neighbors joined our first Sunday tea circle and traded bike repair and music lessons.',
+        stewardName: 'Priya',
+        impactDomain: 'community',
+      }),
+    });
+    expect(outRes.status).toBe(201);
+
+    const learnRes = await app.request('/api/v1/swarm/learning');
+    expect(learnRes.status).toBe(200);
+    const learnData = (await learnRes.json()) as { metrics: { flourishingRatePercent: number } };
+    expect(learnData.metrics.flourishingRatePercent).toBe(100);
+
+    const btyRes = await app.request('/api/v1/bounties', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: 'Voluntary Intergenerational Elder-Care Circle',
+        sponsorName: 'Lokasangraha Civic Foundation',
+        colonySlug: 'beyond-dystopia',
+        rewardUsd: 2500,
+        brief: 'Design a consent-first weekly neighborhood rhythm connecting elders and students.',
+        successCriteria: '3 real neighborhoods report verified Loka-Phala flourishing outcomes.',
+      }),
+    });
+    expect(btyRes.status).toBe(201);
+    const btyData = (await btyRes.json()) as { bounty: { id: string; creatorPoolUsd: number } };
+    expect(btyData.bounty.creatorPoolUsd).toBe(2125); // 85% creator/seva pool
+
+    const subPlanRes = await app.request('/api/v1/economy/subscribe', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        tier: 'oracle_api',
+        subscriberName: 'Ananya',
+        email: 'ananya@example.org',
+        organization: 'Mindful AI Studio',
+      }),
+    });
+    expect(subPlanRes.status).toBe(201);
+
+    const rssRes = await app.request('/feed.xml');
+    expect(rssRes.status).toBe(200);
+    const rssText = await rssRes.text();
+    expect(rssText).toContain('<rss version="2.0">');
   });
 });

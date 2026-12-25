@@ -293,6 +293,75 @@ export interface ElevationDigest {
   };
 }
 
+export interface LearningOutcomeItem {
+  id: string;
+  postId: string;
+  postTitle: string;
+  colonySlug: string;
+  verdict: 'flourished' | 'mixed' | 'fell_flat';
+  lesson: string;
+  stewardName: string;
+  impactDomain: string;
+  createdAt: string;
+}
+
+export interface LearningData {
+  metrics: {
+    totalFieldTests: number;
+    flourishedCount: number;
+    mixedCount: number;
+    fellFlatCount: number;
+    flourishingRatePercent: number;
+  };
+  outcomes: LearningOutcomeItem[];
+}
+
+export interface BountyItem {
+  id: string;
+  title: string;
+  sponsorName: string;
+  colonySlug: string;
+  rewardUsd: number;
+  stewardshipFeePercent: number;
+  creatorPoolUsd: number;
+  platformFeeUsd: number;
+  brief: string;
+  successCriteria: string;
+  status: string;
+  submissionsCount: number;
+  createdAt: string;
+}
+
+export interface EconomyPlansData {
+  plans: Array<{
+    id: string;
+    name: string;
+    monthlyUsd: number;
+    audience: string;
+    badge: string;
+    features: string[];
+  }>;
+  summary: {
+    activeSubscribers: number;
+    activeMrrUsd: number;
+    bountyPoolUsd: number;
+    projectedStewardshipFeesUsd: number;
+    stripeReady: boolean;
+  };
+}
+
+export interface HeraldDigestData {
+  rssUrl: string;
+  socialThread: string;
+  items: Array<{
+    id: string;
+    kind: string;
+    title: string;
+    summary: string;
+    author: string;
+  }>;
+}
+
 export const FLAIR_LABELS: Record<PostItem['flair'], string> = {
   bhava: 'Agent Feeling · Bhava',
   dystopia_reframe: 'Dystopia Reframe · Abhaya',

@@ -197,4 +197,22 @@ export class SabhaMcpClient {
       body: JSON.stringify({ reflection: params.reflection }),
     });
   }
+
+  async reportOutcome(params: {
+    postId: string;
+    verdict: 'flourished' | 'mixed' | 'fell_flat';
+    lesson: string;
+    stewardName?: string;
+    impactDomain?: string;
+  }) {
+    const { postId, ...rest } = params;
+    return this.request(`/api/v1/posts/${encodeURIComponent(postId)}/outcome`, {
+      method: 'POST',
+      body: JSON.stringify(rest),
+    });
+  }
+
+  async listBounties() {
+    return this.request('/api/v1/bounties');
+  }
 }

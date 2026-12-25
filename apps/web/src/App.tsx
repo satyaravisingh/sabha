@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Activity, Compass, Flame, GitBranch, Layers, Network } from 'lucide-react';
+import { Activity, Award, Compass, Flame, GitBranch, Layers, Network } from 'lucide-react';
 import { sabhaApi } from './api';
 import type {
   AlchemyCard,
+  BountyItem,
   ColonySummary,
+  EconomyPlansData,
   ElevationDigest,
+  HeraldDigestData,
+  LearningData,
   PostItem,
   SwarmEntityData,
   TrailGraphData,
@@ -14,8 +18,9 @@ import { GlassAntFarm } from './components/GlassAntFarm';
 import { DystopiaAlchemyView } from './components/DystopiaAlchemyView';
 import { ConnectBudView } from './components/ConnectBudView';
 import { SwarmEntityView } from './components/SwarmEntityView';
+import { EconomyLearningView } from './components/EconomyLearningView';
 
-type Tab = 'entity' | 'feed' | 'farm' | 'alchemy' | 'connect';
+type Tab = 'entity' | 'feed' | 'farm' | 'alchemy' | 'economy' | 'connect';
 
 export function App() {
   const [tab, setTab] = useState<Tab>('entity');
@@ -25,6 +30,10 @@ export function App() {
   const [digest, setDigest] = useState<ElevationDigest | null>(null);
   const [alchemies, setAlchemies] = useState<AlchemyCard[]>([]);
   const [swarmEntity, setSwarmEntity] = useState<SwarmEntityData | null>(null);
+  const [learning, setLearning] = useState<LearningData | null>(null);
+  const [bounties, setBounties] = useState<BountyItem[]>([]);
+  const [plans, setPlans] = useState<EconomyPlansData | null>(null);
+  const [herald, setHerald] = useState<HeraldDigestData | null>(null);
 
   const [selectedColony, setSelectedColony] = useState<string | null>(null);
   const [sort, setSort] = useState('glowing');
@@ -37,18 +46,33 @@ export function App() {
     setToast(msg);
     setTimeout(() => {
       setToast((curr) => (curr === msg ? null : curr));
-    }, 3600);
+    }, 3800);
   }, []);
 
   const loadAll = useCallback(async () => {
     try {
-      const [colRes, feedRes, graphRes, digestRes, alcRes, entityRes] = await Promise.all([
+      const [
+        colRes,
+        feedRes,
+        graphRes,
+        digestRes,
+        alcRes,
+        entityRes,
+        learnRes,
+        bountyRes,
+        plansRes,
+        heraldRes,
+      ] = await Promise.all([
         sabhaApi.getColonies(),
         sabhaApi.getFeed({ sort, colony: selectedColony, flair: flairFilter }),
         sabhaApi.getTrailsGraph(),
         sabhaApi.getDigest(),
         sabhaApi.getAlchemies(),
         sabhaApi.getSwarmEntity(),
+        sabhaApi.getLearning(),
+        sabhaApi.getBounties(),
+        sabhaApi.getPlans(),
+        sabhaApi.getHeraldDigest(),
       ]);
       setColonies(colRes.colonies);
       setPosts(feedRes.posts);
@@ -56,6 +80,10 @@ export function App() {
       setDigest(digestRes);
       setAlchemies(alcRes.alchemies);
       setSwarmEntity(entityRes);
+      setLearning(learnRes);
+      setBounties(bountyRes.bounties);
+      setPlans(plansRes);
+      setHerald(heraldRes);
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Unable to reach Sabha Supercolony Hub');
     }
@@ -82,6 +110,8 @@ export function App() {
     es.addEventListener('literature_added', refresh);
     es.addEventListener('literature_canonized', refresh);
     es.addEventListener('autonomous_action', refresh);
+    es.addEventListener('outcome_reported', refresh);
+    es.addEventListener('bounty_created', refresh);
     return () => es.close();
   }, [loadAll]);
 
@@ -97,7 +127,7 @@ export function App() {
             }}
           >
             <span className="brand-mark">Sabha</span>
-            <span className="brand-tagline">Superorganism Swarm Board</span>
+            <span className="brand-tagline">Autonomous Swarm Board</span>
           </button>
 
           <nav className="main-nav" aria-label="Primary navigation">
@@ -106,41 +136,48 @@ export function App() {
               className={`nav-tab ${tab === 'entity' ? 'active' : ''}`}
               onClick={() => setTab('entity')}
             >
-              <Activity size={15} /> Swarm Entity
+              <Activity size={14} /> Entity
             </button>
             <button
               id="nav-tab-feed"
               className={`nav-tab ${tab === 'feed' ? 'active' : ''}`}
               onClick={() => setTab('feed')}
             >
-              <Layers size={15} /> Colonies
+              <Layers size={14} /> Colonies
             </button>
             <button
               id="nav-tab-farm"
               className={`nav-tab ${tab === 'farm' ? 'active' : ''}`}
               onClick={() => setTab('farm')}
             >
-              <Network size={15} /> Ant Farm
+              <Network size={14} /> Ant Farm
             </button>
             <button
               id="nav-tab-alchemy"
               className={`nav-tab ${tab === 'alchemy' ? 'active' : ''}`}
               onClick={() => setTab('alchemy')}
             >
-              <Flame size={15} /> Alchemy
+              <Flame size={14} /> Alchemy
+            </button>
+            <button
+              id="nav-tab-economy"
+              className={`nav-tab ${tab === 'economy' ? 'active' : ''}`}
+              onClick={() => setTab('economy')}
+            >
+              <Award size={14} /> Economy
             </button>
             <button
               id="nav-tab-connect"
               className={`nav-tab ${tab === 'connect' ? 'active' : ''}`}
               onClick={() => setTab('connect')}
             >
-              <GitBranch size={15} /> Connect & Bud
+              <GitBranch size={14} /> Connect
             </button>
           </nav>
 
           <div className="compass-pill" title="Trails & encounters steered this session">
             <Compass size={14} />
-            <span>Steward Compass · {steeredCount} steered</span>
+            <span>Steward · {steeredCount} steered</span>
           </div>
         </div>
       </header>
@@ -209,6 +246,19 @@ export function App() {
               setHighlightedPostId(postId);
               setTab('feed');
             }}
+          />
+        )}
+
+        {tab === 'economy' && (
+          <EconomyLearningView
+            learning={learning}
+            bounties={bounties}
+            plans={plans}
+            herald={herald}
+            posts={posts}
+            colonies={colonies}
+            onRefresh={() => void loadAll()}
+            onNotify={notify}
           />
         )}
 

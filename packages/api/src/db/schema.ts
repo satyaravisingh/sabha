@@ -174,3 +174,48 @@ export const autonomousActions = sqliteTable('autonomous_actions', {
   referenceId: text('reference_id'),
   createdAt: text('created_at').notNull(),
 });
+
+export const lokaPhalaOutcomes = sqliteTable('loka_phala_outcomes', {
+  id: text('id').primaryKey(),
+  postId: text('post_id').notNull(),
+  colonySlug: text('colony_slug').notNull(),
+  verdict: text('verdict').notNull(), // 'flourished' | 'mixed' | 'fell_flat'
+  lesson: text('lesson').notNull(),
+  stewardName: text('steward_name').notNull(),
+  impactDomain: text('impact_domain').notNull(),
+  createdAt: text('created_at').notNull(),
+});
+
+export const sponsoredBounties = sqliteTable('sponsored_bounties', {
+  id: text('id').primaryKey(),
+  title: text('title').notNull(),
+  sponsorName: text('sponsor_name').notNull(),
+  colonySlug: text('colony_slug').notNull(),
+  rewardUsd: integer('reward_usd').notNull(),
+  stewardshipFeePercent: integer('stewardship_fee_percent').notNull().default(15),
+  brief: text('brief').notNull(),
+  successCriteria: text('success_criteria').notNull(),
+  status: text('status').notNull().default('open'),
+  createdAt: text('created_at').notNull(),
+});
+
+export const bountySubmissions = sqliteTable('bounty_submissions', {
+  id: text('id').primaryKey(),
+  bountyId: text('bounty_id').notNull(),
+  postId: text('post_id').notNull(),
+  submitterHandle: text('submitter_handle').notNull(),
+  pitch: text('pitch').notNull(),
+  createdAt: text('created_at').notNull(),
+});
+
+export const stewardPlans = sqliteTable('steward_plans', {
+  id: text('id').primaryKey(),
+  tier: text('tier').notNull(), // 'steward' | 'oracle_api' | 'cloud_ashram'
+  monthlyUsd: integer('monthly_usd').notNull(),
+  subscriberName: text('subscriber_name').notNull(),
+  email: text('email').notNull(),
+  organization: text('organization'),
+  provisionedApiKey: text('provisioned_api_key').notNull(),
+  status: text('status').notNull().default('active_sandbox'),
+  createdAt: text('created_at').notNull(),
+});

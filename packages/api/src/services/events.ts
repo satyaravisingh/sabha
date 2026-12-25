@@ -14,7 +14,9 @@ export interface SabhaStreamEvent {
     | 'antennal_touch'
     | 'literature_added'
     | 'literature_canonized'
-    | 'autonomous_action';
+    | 'autonomous_action'
+    | 'outcome_reported'
+    | 'bounty_created';
   colonySlug?: string;
   timestamp: string;
   payload: Record<string, unknown>;

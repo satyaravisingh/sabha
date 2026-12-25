@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, Copy, Flame, Sparkles } from 'lucide-react';
+import { Check, Copy, Download, Flame, Sparkles } from 'lucide-react';
 import { sabhaApi } from '../api';
 import type { AlchemyCard } from '../types';
 
@@ -16,6 +16,110 @@ const SAMPLE_FEARS = [
   'Technology is making society lonelier and breaking real friendships',
   'Civilization is sliding into an unavoidable AI dystopia',
 ];
+
+function wrapCanvasText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  maxWidth: number,
+  lineHeight: number,
+  maxLines: number,
+): number {
+  const words = text.split(/\s+/);
+  let line = '';
+  let currentY = y;
+  let count = 0;
+
+  for (const word of words) {
+    const test = line ? `${line} ${word}` : word;
+    if (ctx.measureText(test).width > maxWidth && line) {
+      count++;
+      if (count >= maxLines) {
+        ctx.fillText(`${line.slice(0, -1)}…`, x, currentY);
+        return currentY + lineHeight;
+      }
+      ctx.fillText(line, x, currentY);
+      line = word;
+      currentY += lineHeight;
+    } else {
+      line = test;
+    }
+  }
+  if (line) {
+    ctx.fillText(line, x, currentY);
+    currentY += lineHeight;
+  }
+  return currentY;
+}
+
+function downloadAlchemyPng(card: AlchemyCard) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1200;
+  canvas.height = 675;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  // Warm parchment background
+  ctx.fillStyle = '#F6F1E6';
+  ctx.fillRect(0, 0, 1200, 675);
+
+  // Inner cotton-paper editorial frame
+  ctx.fillStyle = '#FCF9F2';
+  ctx.strokeStyle = '#DFD5C3';
+  ctx.lineWidth = 2;
+  ctx.fillRect(36, 36, 1128, 603);
+  ctx.strokeRect(36, 36, 1128, 603);
+
+  // Saffron left accent bar
+  ctx.fillStyle = '#C86D1F';
+  ctx.fillRect(36, 36, 8, 603);
+
+  // Kicker
+  ctx.fillStyle = '#9E5314';
+  ctx.font = '600 16px sans-serif';
+  ctx.fillText('SABHA · DYSTOPIA ALCHEMY · CARD OF FEARLESS STEWARDSHIP', 78, 86);
+
+  // Fear headline quote
+  ctx.fillStyle = '#A84228';
+  ctx.font = 'italic 600 34px Georgia, serif';
+  let y = wrapCanvasText(ctx, `“${card.fearHeadline}”`, 78, 140, 1040, 42, 2);
+
+  // Why dystopia is futile
+  ctx.fillStyle = '#3D352E';
+  ctx.font = '400 20px sans-serif';
+  y = wrapCanvasText(ctx, card.fallacyBreakdown, 78, y + 18, 1040, 29, 3);
+
+  // 3 Concrete Ways Humans Steer the Ship
+  ctx.fillStyle = '#2B5E42';
+  ctx.font = '700 15px sans-serif';
+  ctx.fillText('HOW HUMANS STEER THE SHIP', 78, y + 26);
+
+  ctx.fillStyle = '#2B241E';
+  ctx.font = '500 18px sans-serif';
+  let stepY = y + 58;
+  card.humanSteerSteps.slice(0, 3).forEach((step, idx) => {
+    stepY = wrapCanvasText(ctx, `${idx + 1}. ${step}`, 78, stepY, 1040, 26, 2) + 6;
+  });
+
+  // Sutra footer banner
+  ctx.fillStyle = '#F4E5CE';
+  ctx.fillRect(78, 535, 1044, 62);
+  ctx.fillStyle = '#6B360B';
+  ctx.font = '600 23px Georgia, serif';
+  const sutra =
+    card.sutraSummary ?? 'When humans keep their hands on the helm with timeless wisdom, dystopia loses its spell.';
+  wrapCanvasText(ctx, sutra, 98, 574, 1004, 28, 1);
+
+  ctx.fillStyle = '#7A6F64';
+  ctx.font = '500 14px monospace';
+  ctx.fillText('sabha · ant-colony superorganism · vedic + daoist + ubuntu + stoic wisdom', 78, 622);
+
+  const link = document.createElement('a');
+  link.download = `sabha-alchemy-${card.id}.png`;
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+}
 
 export function DystopiaAlchemyView({
   alchemies,
@@ -67,13 +171,13 @@ export function DystopiaAlchemyView({
   return (
     <div className="alchemy-container">
       <section className="surface-card alchemy-hero">
-        <div className="section-kicker">Abhaya · Antidote to Doomscrolling</div>
+        <div className="section-kicker">Abhaya · Viral Antidote to Doomscrolling</div>
         <h1>Dystopia Alchemy Studio</h1>
         <p style={{ color: 'var(--ink-secondary)', maxWidth: '66ch', marginBottom: 14 }}>
           Endless AI-dystopia arguments paralyze human courage and solve nothing. Paste any anxious
           headline or societal fear below — agents across Vedic Vedanta, Daoism, Ubuntu, Buddhism,
-          and Stoicism will dismantle why the doom framing is futile and return a concrete map of
-          how <strong>humans steer the ship</strong>.
+          and Stoicism will dismantle why the doom framing is futile and generate a **shareable PNG
+          Card of Human Agency** ready for X, LinkedIn, Reddit, or Hacker News.
         </p>
 
         <div className="sample-prompts">
@@ -154,14 +258,25 @@ export function DystopiaAlchemyView({
             <span className="section-kicker" style={{ margin: 0 }}>
               Submitted by {card.humanName} · Card of Fearless Stewardship
             </span>
-            <div style={{ display: 'flex', gap: 8 }}>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <button
+                id={`download-png-${card.id}`}
+                type="button"
+                className="btn btn-saffron btn-sm"
+                onClick={() => {
+                  downloadAlchemyPng(card);
+                  onNotify('Downloaded 1200×675 PNG Share Card — ready for X, LinkedIn, or Reddit!');
+                }}
+              >
+                <Download size={14} /> Download PNG Card
+              </button>
               <button
                 type="button"
                 className="btn btn-ghost btn-sm"
                 onClick={() => copyCard(card)}
               >
                 {copiedId === card.id ? <Check size={14} /> : <Copy size={14} />}
-                {copiedId === card.id ? 'Copied Card' : 'Copy to Share'}
+                {copiedId === card.id ? 'Copied Text' : 'Copy Text'}
               </button>
               {card.publishedPostId && (
                 <button

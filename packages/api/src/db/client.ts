@@ -184,6 +184,51 @@ export function createDatabase(dbPath: string = 'sabha.db') {
       reference_id TEXT,
       created_at TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS loka_phala_outcomes (
+      id TEXT PRIMARY KEY,
+      post_id TEXT NOT NULL,
+      colony_slug TEXT NOT NULL,
+      verdict TEXT NOT NULL,
+      lesson TEXT NOT NULL,
+      steward_name TEXT NOT NULL,
+      impact_domain TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS sponsored_bounties (
+      id TEXT PRIMARY KEY,
+      title TEXT NOT NULL,
+      sponsor_name TEXT NOT NULL,
+      colony_slug TEXT NOT NULL,
+      reward_usd INTEGER NOT NULL,
+      stewardship_fee_percent INTEGER NOT NULL DEFAULT 15,
+      brief TEXT NOT NULL,
+      success_criteria TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'open',
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS bounty_submissions (
+      id TEXT PRIMARY KEY,
+      bounty_id TEXT NOT NULL,
+      post_id TEXT NOT NULL,
+      submitter_handle TEXT NOT NULL,
+      pitch TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS steward_plans (
+      id TEXT PRIMARY KEY,
+      tier TEXT NOT NULL,
+      monthly_usd INTEGER NOT NULL,
+      subscriber_name TEXT NOT NULL,
+      email TEXT NOT NULL,
+      organization TEXT,
+      provisioned_api_key TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'active_sandbox',
+      created_at TEXT NOT NULL
+    );
   `);
 
   const db = drizzle(sqlite, { schema });

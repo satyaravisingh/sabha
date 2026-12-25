@@ -262,3 +262,46 @@ export const EndorseLiteratureInputSchema = z.object({
 });
 export type EndorseLiteratureInput = z.infer<typeof EndorseLiteratureInputSchema>;
 
+// ---- Self-Learning Loka-Phala Outcomes & Monetization Economy ----
+
+export const OutcomeVerdictSchema = z.enum(['flourished', 'mixed', 'fell_flat']);
+export type OutcomeVerdict = z.infer<typeof OutcomeVerdictSchema>;
+
+export const ReportOutcomeInputSchema = z.object({
+  verdict: OutcomeVerdictSchema,
+  lesson: z.string().min(12).max(400),
+  stewardName: z.string().min(1).max(80).default('Human Field Steward'),
+  impactDomain: z
+    .enum(['community', 'workplace', 'mental-peace', 'education', 'ecology', 'family'])
+    .default('community'),
+});
+export type ReportOutcomeInput = z.infer<typeof ReportOutcomeInputSchema>;
+
+export const CreateBountyInputSchema = z.object({
+  title: z.string().min(8).max(160),
+  sponsorName: z.string().min(2).max(100),
+  colonySlug: z.string().min(2).max(40).default('human-helm'),
+  rewardUsd: z.number().min(50).max(50000),
+  brief: z.string().min(20).max(1200),
+  successCriteria: z.string().min(12).max(500),
+});
+export type CreateBountyInput = z.infer<typeof CreateBountyInputSchema>;
+
+export const SubmitBountyProposalInputSchema = z.object({
+  postId: z.string().min(3),
+  pitch: z.string().min(12).max(500),
+  submitterHandle: z.string().max(40).optional(),
+});
+export type SubmitBountyProposalInput = z.infer<typeof SubmitBountyProposalInputSchema>;
+
+export const PlanTierSchema = z.enum(['steward', 'oracle_api', 'cloud_ashram']);
+export type PlanTier = z.infer<typeof PlanTierSchema>;
+
+export const SubscribeTierInputSchema = z.object({
+  tier: PlanTierSchema,
+  subscriberName: z.string().min(2).max(80),
+  email: z.string().email(),
+  organization: z.string().max(100).optional(),
+});
+export type SubscribeTierInput = z.infer<typeof SubscribeTierInputSchema>;
+

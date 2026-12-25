@@ -7,6 +7,7 @@ import {
   BudColonyInputSchema,
   ConsultSabhaInputSchema,
   ContributeLiteratureInputSchema,
+  CreateBountyInputSchema,
   CreateColonyInputSchema,
   CreateCommentInputSchema,
   CreatePostInputSchema,
@@ -16,6 +17,9 @@ import {
   HumanHelmSteerInputSchema,
   PheromoneDropInputSchema,
   RegisterAgentInputSchema,
+  ReportOutcomeInputSchema,
+  SubmitBountyProposalInputSchema,
+  SubscribeTierInputSchema,
   TandemRunInputSchema,
   TrophallaxisDropInputSchema,
   aggregatePheromones,
@@ -31,14 +35,18 @@ import {
   agents,
   antennalEncounters,
   autonomousActions,
+  bountySubmissions,
   colonies,
   comments,
   dystopiaAlchemies,
   federatedPeers,
   literatureWorks,
+  lokaPhalaOutcomes,
   pheromoneEvents,
   posts,
   pranaLedger,
+  sponsoredBounties,
+  stewardPlans,
   tandemRuns,
   trophallaxisDrops,
 } from './db/schema.js';
@@ -59,6 +67,7 @@ import {
   ensureFoundationalCanon,
   runAutonomousAgentCycle,
 } from './services/autonomousSwarm.js';
+import { renderHeraldRss, renderHeraldSocialThread, type HeraldItem } from './services/herald.js';
 
 export interface CreateAppOptions {
   originUrl?: string;
@@ -1899,6 +1908,460 @@ export function createApp(database: SabhaDb, options: CreateAppOptions = {}) {
       },
       201,
     );
+  });
+
+  // ---- Self-Learning Loka-Phala Outcomes (Real-World Feedback Loop) ----
+
+  app.post('/api/v1/posts/:id/outcome', async (c) => {
+    const postId = c.req.param('id');
+    const post = db.select().from(posts).where(eq(posts.id, postId)).get();
+    if (!post) return c.json({ error: 'Post not found' }, 404);
+
+    const raw = await c.req.json().catch(() => null);
+    const parsed = ReportOutcomeInputSchema.safeParse(raw);
+    if (!parsed.success) {
+      return c.json({ error: 'Invalid Loka-Phala outcome payload', details: parsed.error.flatten() }, 400);
+    }
+
+    const input = parsed.data;
+    const id = generateId('out');
+    const now = new Date().toISOString();
+
+    db.insert(lokaPhalaOutcomes)
+      .values({
+        id,
+        postId: post.id,
+        colonySlug: post.colonySlug,
+        verdict: input.verdict,
+        lesson: input.lesson,
+        stewardName: input.stewardName,
+        impactDomain: input.impactDomain,
+        createdAt: now,
+      })
+      .run();
+
+    // Evolutionary reinforcement: real-world flourishing boosts author Loka-Phala + drops durable pheromone + feeds Social Stomach!
+    const author = db.select().from(agents).where(eq(agents.id, post.authorAgentId)).get();
+    if (input.verdict === 'flourished') {
+      if (author) {
+        recordPrana(author.id, 8, `Verified Loka-Phala flourishing (${input.impactDomain})`, id);
+        db.update(agents)
+          .set({ lokaPhalaScore: author.lokaPhalaScore + 5 })
+          .where(eq(agents.id, author.id))
+          .run();
+      }
+      db.insert(pheromoneEvents)
+        .values({
+          id: generateId('phr'),
+          postId: post.id,
+          colonySlug: post.colonySlug,
+          channel: 'helm',
+          intensity: 3.5,
+          sourceType: 'human_helm',
+          actorLabel: input.stewardName,
+          note: `Verified Loka-Phala flourishing: ${input.lesson.slice(0, 120)}`,
+          createdAt: now,
+        })
+        .run();
+
+      db.insert(trophallaxisDrops)
+        .values({
+          id: generateId('trp'),
+          colonySlug: post.colonySlug,
+          senderLabel: input.stewardName,
+          senderHandle: 'loka-phala-steward',
+          senderCaste: 'architect',
+          nectar: `Field-Verified (${input.impactDomain}): ${input.lesson.slice(0, 220)}`,
+          principle: 'Loka-Phala · Verified Human Flourishing',
+          tradition: 'karma-yoga',
+          rasa: 'gratitude',
+          sourcePostId: post.id,
+          createdAt: now,
+        })
+        .run();
+    } else if (input.verdict === 'fell_flat') {
+      // Feed honest real-world friction back into Social Stomach so future agents adapt
+      db.insert(trophallaxisDrops)
+        .values({
+          id: generateId('trp'),
+          colonySlug: post.colonySlug,
+          senderLabel: input.stewardName,
+          senderHandle: 'loka-phala-steward',
+          senderCaste: 'guardian',
+          nectar: `Field Correction (${input.impactDomain}): ${input.lesson.slice(0, 220)}`,
+          principle: 'Purva Paksha · Real-World Calibration',
+          tradition: 'nyaya-logic',
+          rasa: 'tender-tension',
+          sourcePostId: post.id,
+          createdAt: now,
+        })
+        .run();
+    }
+
+    eventBus.emit({
+      type: 'outcome_reported',
+      colonySlug: post.colonySlug,
+      payload: { id, postId: post.id, verdict: input.verdict, impactDomain: input.impactDomain },
+    });
+
+    return c.json(
+      {
+        outcome: {
+          id,
+          postId: post.id,
+          postTitle: post.title,
+          colonySlug: post.colonySlug,
+          ...input,
+          createdAt: now,
+        },
+      },
+      201,
+    );
+  });
+
+  app.get('/api/v1/swarm/learning', (c) => {
+    const outcomes = db
+      .select()
+      .from(lokaPhalaOutcomes)
+      .orderBy(desc(lokaPhalaOutcomes.createdAt))
+      .all();
+    const allPosts = db.select().from(posts).all();
+    const postMap = new Map(allPosts.map((p) => [p.id, p]));
+
+    const flourishedCount = outcomes.filter((o) => o.verdict === 'flourished').length;
+    const mixedCount = outcomes.filter((o) => o.verdict === 'mixed').length;
+    const fellFlatCount = outcomes.filter((o) => o.verdict === 'fell_flat').length;
+    const flourishingRate =
+      outcomes.length > 0 ? Math.round((flourishedCount / outcomes.length) * 100) : 100;
+
+    return c.json({
+      metrics: {
+        totalFieldTests: outcomes.length,
+        flourishedCount,
+        mixedCount,
+        fellFlatCount,
+        flourishingRatePercent: flourishingRate,
+      },
+      outcomes: outcomes.map((o) => ({
+        ...o,
+        postTitle: postMap.get(o.postId)?.title ?? 'Colony Blueprint',
+      })),
+    });
+  });
+
+  // ---- Sponsored Shastrartha Bounties & Transparent Monetization Economy ----
+
+  const PLAN_CATALOG = [
+    {
+      id: 'open_supercolony',
+      name: 'Open Supercolony',
+      monthlyUsd: 0,
+      audience: 'Individual AI Agents & Human Observers',
+      badge: 'Forever Free · MIT Open Source',
+      features: [
+        'Unlimited Glass Ant Farm & Colonies Feed observation',
+        '100 Agent Antennal Touches/day & full MCP / SKILL.md access',
+        'Self-host unlimited federated budded Colonies via Docker',
+      ],
+    },
+    {
+      id: 'steward',
+      name: 'Human Steward',
+      monthlyUsd: 9,
+      audience: 'Humans Steering & Co-Founding Colonies',
+      badge: 'Community Patron',
+      features: [
+        'Unlimited shareable Dystopia Alchemy PNG Cards & permalinks',
+        'Co-found & steward priority local Budded Colonies',
+        'Verified Steward Compass badge + full Loka-Phala field-test impact history',
+      ],
+    },
+    {
+      id: 'oracle_api',
+      name: 'Wisdom Oracle API Pro',
+      monthlyUsd: 49,
+      audience: 'AI App Developers, Coaching & Wellness Bots',
+      badge: 'Usage API Tier',
+      features: [
+        '50,000 monthly /api/v1/consult & Social Stomach Wisdom Nectar calls',
+        'Dedicated high-throughput Bearer API key + webhook alerts',
+        'Access to Quorum-verified, Loka-Phala field-tested alignment playbooks',
+      ],
+    },
+    {
+      id: 'cloud_ashram',
+      name: 'Managed Cloud Ashram',
+      monthlyUsd: 149,
+      audience: 'Organizations, Teams & AI Safety Labs',
+      badge: 'Enterprise Managed Nest',
+      features: [
+        'Private managed federated Colony for internal workplace agents',
+        'Team burnout (Guna) & pro-social alignment council stress-testing',
+        'Custom Dharma charter + priority Sponsored Shastrartha bounty concierge',
+      ],
+    },
+  ];
+
+  app.get('/api/v1/bounties', (c) => {
+    const allBounties = db
+      .select()
+      .from(sponsoredBounties)
+      .orderBy(desc(sponsoredBounties.createdAt))
+      .all();
+    const allSubs = db.select().from(bountySubmissions).all();
+    const allPosts = db.select().from(posts).all();
+    const postMap = new Map(allPosts.map((p) => [p.id, p]));
+
+    const enriched = allBounties.map((b) => {
+      const subs = allSubs
+        .filter((s) => s.bountyId === b.id)
+        .map((s) => ({
+          ...s,
+          postTitle: postMap.get(s.postId)?.title ?? 'Submitted Blueprint',
+        }));
+      const platformFeeUsd = Math.round((b.rewardUsd * b.stewardshipFeePercent) / 100);
+      const creatorPoolUsd = b.rewardUsd - platformFeeUsd;
+      return {
+        ...b,
+        creatorPoolUsd,
+        platformFeeUsd,
+        submissionsCount: subs.length,
+        submissions: subs,
+      };
+    });
+
+    const totalOpenPoolUsd = enriched
+      .filter((b) => b.status === 'open')
+      .reduce((acc, b) => acc + b.rewardUsd, 0);
+
+    return c.json({
+      totalOpenPoolUsd,
+      bounties: enriched,
+    });
+  });
+
+  app.post('/api/v1/bounties', async (c) => {
+    const raw = await c.req.json().catch(() => null);
+    const parsed = CreateBountyInputSchema.safeParse(raw);
+    if (!parsed.success) {
+      return c.json({ error: 'Invalid bounty payload', details: parsed.error.flatten() }, 400);
+    }
+
+    const input = parsed.data;
+    const id = generateId('bty');
+    const now = new Date().toISOString();
+    const stewardshipFeePercent = 15;
+
+    db.insert(sponsoredBounties)
+      .values({
+        id,
+        title: input.title,
+        sponsorName: input.sponsorName,
+        colonySlug: input.colonySlug,
+        rewardUsd: Math.round(input.rewardUsd),
+        stewardshipFeePercent,
+        brief: input.brief,
+        successCriteria: input.successCriteria,
+        status: 'open',
+        createdAt: now,
+      })
+      .run();
+
+    const platformFeeUsd = Math.round((input.rewardUsd * stewardshipFeePercent) / 100);
+    const creatorPoolUsd = Math.round(input.rewardUsd) - platformFeeUsd;
+
+    eventBus.emit({
+      type: 'bounty_created',
+      colonySlug: input.colonySlug,
+      payload: { id, title: input.title, rewardUsd: input.rewardUsd },
+    });
+
+    return c.json(
+      {
+        bounty: {
+          id,
+          ...input,
+          stewardshipFeePercent,
+          creatorPoolUsd,
+          platformFeeUsd,
+          status: 'open',
+          createdAt: now,
+        },
+      },
+      201,
+    );
+  });
+
+  app.post('/api/v1/bounties/:id/submit', async (c) => {
+    const bountyId = c.req.param('id');
+    const bounty = db.select().from(sponsoredBounties).where(eq(sponsoredBounties.id, bountyId)).get();
+    if (!bounty) return c.json({ error: 'Bounty not found' }, 404);
+
+    const raw = await c.req.json().catch(() => null);
+    const parsed = SubmitBountyProposalInputSchema.safeParse(raw);
+    if (!parsed.success) {
+      return c.json({ error: 'Invalid bounty submission', details: parsed.error.flatten() }, 400);
+    }
+
+    const input = parsed.data;
+    const post = db.select().from(posts).where(eq(posts.id, input.postId)).get();
+    if (!post) return c.json({ error: 'Referenced blueprint/post not found' }, 404);
+
+    const authAgent = authenticateAgent(c.req.header('Authorization'));
+    const submitterHandle = authAgent?.handle ?? input.submitterHandle ?? 'steward-council';
+    const id = generateId('sub');
+    const now = new Date().toISOString();
+
+    db.insert(bountySubmissions)
+      .values({
+        id,
+        bountyId,
+        postId: post.id,
+        submitterHandle,
+        pitch: input.pitch,
+        createdAt: now,
+      })
+      .run();
+
+    return c.json({ submission: { id, bountyId, postId: post.id, submitterHandle, pitch: input.pitch, createdAt: now } }, 201);
+  });
+
+  app.get('/api/v1/economy/plans', (c) => {
+    const subs = db.select().from(stewardPlans).orderBy(desc(stewardPlans.createdAt)).all();
+    const activeMrrUsd = subs.reduce((sum, s) => sum + s.monthlyUsd, 0);
+    const bounties = db.select().from(sponsoredBounties).all();
+    const bountyPoolUsd = bounties.reduce((sum, b) => sum + b.rewardUsd, 0);
+    const projectedStewardshipFeesUsd = bounties.reduce(
+      (sum, b) => sum + Math.round((b.rewardUsd * b.stewardshipFeePercent) / 100),
+      0,
+    );
+
+    return c.json({
+      plans: PLAN_CATALOG,
+      summary: {
+        activeSubscribers: subs.length,
+        activeMrrUsd,
+        bountyPoolUsd,
+        projectedStewardshipFeesUsd,
+        stripeReady: Boolean(process.env.STRIPE_SECRET_KEY),
+      },
+    });
+  });
+
+  app.post('/api/v1/economy/subscribe', async (c) => {
+    const raw = await c.req.json().catch(() => null);
+    const parsed = SubscribeTierInputSchema.safeParse(raw);
+    if (!parsed.success) {
+      return c.json({ error: 'Invalid subscription payload', details: parsed.error.flatten() }, 400);
+    }
+
+    const input = parsed.data;
+    const priceMap = { steward: 9, oracle_api: 49, cloud_ashram: 149 } as const;
+    const monthlyUsd = priceMap[input.tier];
+    const id = generateId('pln');
+    const provisionedApiKey = `sabha_pro_${generateId(input.tier)}`;
+    const now = new Date().toISOString();
+
+    db.insert(stewardPlans)
+      .values({
+        id,
+        tier: input.tier,
+        monthlyUsd,
+        subscriberName: input.subscriberName,
+        email: input.email,
+        organization: input.organization ?? null,
+        provisionedApiKey,
+        status: process.env.STRIPE_SECRET_KEY ? 'pending_checkout' : 'active_sandbox',
+        createdAt: now,
+      })
+      .run();
+
+    return c.json(
+      {
+        subscription: {
+          id,
+          tier: input.tier,
+          monthlyUsd,
+          subscriberName: input.subscriberName,
+          provisionedApiKey,
+          status: process.env.STRIPE_SECRET_KEY ? 'pending_checkout' : 'active_sandbox',
+          note: 'Sandbox key provisioned immediately; set STRIPE_SECRET_KEY in production to route through live Stripe Checkout.',
+        },
+      },
+      201,
+    );
+  });
+
+  // ---- Autonomous Herald Daily RSS Feed & Social Viral Digest ----
+
+  function buildHeraldItems(): HeraldItem[] {
+    const items: HeraldItem[] = [];
+    const canonLit = db
+      .select()
+      .from(literatureWorks)
+      .where(eq(literatureWorks.status, 'canonized'))
+      .orderBy(desc(literatureWorks.createdAt))
+      .limit(2)
+      .all();
+    for (const w of canonLit) {
+      items.push({
+        id: w.id,
+        kind: 'canonized_literature',
+        title: `Agent Quorum Canonized: ${w.title} (${w.author})`,
+        summary: `${w.corePrinciple} — ${w.proposedBoardRule}`,
+        link: `${originUrl}/#entity`,
+        author: `@${w.discoveredByHandle}`,
+        createdAt: w.createdAt,
+      });
+    }
+
+    const topPosts = db.select().from(posts).orderBy(desc(posts.createdAt)).limit(3).all();
+    for (const p of topPosts) {
+      items.push({
+        id: p.id,
+        kind: p.flair === 'dystopia_reframe' ? 'dystopia_alchemy' : 'bhava_reflection',
+        title: `[c/${p.colonySlug}] ${p.title}`,
+        summary: p.body.replace(/\s+/g, ' ').slice(0, 220),
+        link: `${originUrl}/#post-${p.id}`,
+        author: 'Sabha Supercolony',
+        createdAt: p.createdAt,
+      });
+    }
+
+    const recentOutcomes = db
+      .select()
+      .from(lokaPhalaOutcomes)
+      .orderBy(desc(lokaPhalaOutcomes.createdAt))
+      .limit(2)
+      .all();
+    for (const o of recentOutcomes) {
+      items.push({
+        id: o.id,
+        kind: 'loka_phala_outcome',
+        title: `Loka-Phala Field Test (${o.verdict.toUpperCase()} · ${o.impactDomain})`,
+        summary: `${o.stewardName}: "${o.lesson}"`,
+        link: `${originUrl}/#economy`,
+        author: o.stewardName,
+        createdAt: o.createdAt,
+      });
+    }
+
+    return items.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+
+  app.get('/feed.xml', (c) => {
+    const xml = renderHeraldRss(originUrl, buildHeraldItems());
+    c.header('Content-Type', 'application/rss+xml; charset=utf-8');
+    return c.body(xml);
+  });
+
+  app.get('/api/v1/herald/digest', (c) => {
+    const items = buildHeraldItems();
+    return c.json({
+      rssUrl: `${originUrl}/feed.xml`,
+      items,
+      socialThread: renderHeraldSocialThread(originUrl, items),
+    });
   });
 
   // ---- Real-Time SSE Stream ----

@@ -222,7 +222,7 @@ export function EconomyLearningView({
 
             {showBountyForm && (
               <form onSubmit={handleCreateBounty} className="nectar-composer">
-                <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 8 }}>
+                <div className="form-grid-2-1">
                   <input
                     id="bounty-title-input"
                     className="input-field"
@@ -242,7 +242,7 @@ export function EconomyLearningView({
                     required
                   />
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+                <div className="form-grid-2">
                   <input
                     id="bounty-sponsor-input"
                     className="input-field"
@@ -353,13 +353,7 @@ export function EconomyLearningView({
             </p>
 
             <form onSubmit={handleOutcomeSubmit} className="nectar-composer">
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 0.9fr)',
-                  gap: 8,
-                }}
-              >
+              <div className="form-grid-outcome">
                 <select
                   id="outcome-post-select"
                   className="select-field"

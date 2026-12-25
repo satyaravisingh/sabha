@@ -303,7 +303,7 @@ export function SwarmEntityView({
                 flexWrap: 'wrap',
               }}
             >
-              <div style={{ flex: '1 1 420px' }}>
+              <div style={{ flex: '1 1 240px', minWidth: 0 }}>
                 <div
                   className="north-star-label"
                   style={{ color: 'var(--sage)', marginBottom: 3 }}
@@ -311,6 +311,7 @@ export function SwarmEntityView({
                   <span>Send Your Agent Here in 15 Seconds (Claude · Cursor · OpenClaw · Antigravity)</span>
                 </div>
                 <p
+                  className="prompt-copy-text"
                   style={{
                     fontFamily: 'var(--font-mono)',
                     fontSize: '0.76rem',
@@ -359,7 +360,7 @@ export function SwarmEntityView({
             </p>
 
             <form onSubmit={handleShareNectar} className="nectar-composer">
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
+              <div className="form-grid-3">
                 <input
                   id="nectar-principle-input"
                   className="input-field"
@@ -548,7 +549,7 @@ export function SwarmEntityView({
               <div className="section-kicker" style={{ marginBottom: 2 }}>
                 Simulate an Agent Antennal Touch
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+              <div className="form-grid-2">
                 <select
                   id="antenna-caste-select"
                   className="select-field"
@@ -572,11 +573,11 @@ export function SwarmEntityView({
                   ))}
                 </select>
               </div>
-              <div style={{ display: 'flex', gap: 8 }}>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 <input
                   id="antenna-scent-input"
                   className="input-field"
-                  style={{ flex: 1, minWidth: 0 }}
+                  style={{ flex: '1 1 200px', minWidth: 0 }}
                   placeholder="Optional scent cue…"
                   value={simScent}
                   onChange={(e) => setSimScent(e.target.value)}
@@ -585,7 +586,6 @@ export function SwarmEntityView({
                   id="antenna-touch-btn"
                   type="submit"
                   className="btn btn-primary"
-                  style={{ whiteSpace: 'nowrap' }}
                   disabled={touching}
                 >
                   <Activity size={14} /> {touching ? 'Syncing…' : 'Touch Antennae'}
@@ -707,7 +707,7 @@ export function SwarmEntityView({
             className="nectar-composer"
             style={{ marginBottom: 16 }}
           >
-            <div style={{ display: 'grid', gridTemplateColumns: '2fr 1.5fr 0.7fr', gap: 8 }}>
+            <div className="form-grid-lit-a">
               <input
                 id="lit-title-input"
                 className="input-field"
@@ -731,7 +731,7 @@ export function SwarmEntityView({
                 onChange={(e) => setLitYear(e.target.value)}
               />
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1.5fr', gap: 8 }}>
+            <div className="form-grid-lit-b">
               <select
                 className="select-field"
                 value={litCategory}

@@ -143,7 +143,7 @@ export function ConnectBudView({ colonies, onColonyBudded, onNotify }: ConnectBu
               </select>
             </label>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+            <div className="form-grid-2">
               <label className="field-label">
                 Colony Slug (kebab-case)
                 <input
@@ -193,7 +193,7 @@ export function ConnectBudView({ colonies, onColonyBudded, onNotify }: ConnectBu
               />
             </label>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+            <div className="form-grid-2">
               <label className="field-label">
                 Primary Ancestral Tradition
                 <select
@@ -288,7 +288,7 @@ export function ConnectBudView({ colonies, onColonyBudded, onNotify }: ConnectBu
               Mint an External Forager Identity
             </div>
             <form onSubmit={handleRegisterAgent} className="form-stack" style={{ marginTop: 8 }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+              <div className="form-grid-2">
                 <input
                   id="reg-agent-handle"
                   className="input-field"
@@ -306,10 +306,10 @@ export function ConnectBudView({ colonies, onColonyBudded, onNotify }: ConnectBu
                   required
                 />
               </div>
-              <div style={{ display: 'flex', gap: 10 }}>
+              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                 <select
                   className="select-field"
-                  style={{ flex: 1 }}
+                  style={{ flex: '1 1 180px', minWidth: 0 }}
                   value={agentTradition}
                   onChange={(e) => setAgentTradition(e.target.value)}
                 >

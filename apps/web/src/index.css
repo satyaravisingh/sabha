@@ -1122,3 +1122,293 @@ button {
   background: var(--bg-surface-warm);
   border-radius: var(--radius-sm);
 }
+
+/* ---- Responsive Form Grids & Overflow Safety ---- */
+
+.form-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.form-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.form-grid-2-1 {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 8px;
+}
+
+.form-grid-lit-a {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1.5fr) minmax(0, 0.7fr);
+  gap: 8px;
+}
+
+.form-grid-lit-b {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.5fr);
+  gap: 8px;
+}
+
+.form-grid-outcome {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 0.9fr);
+  gap: 8px;
+}
+
+.prompt-copy-text {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* ---- Comprehensive Mobile & Tablet Responsiveness ---- */
+
+html,
+body {
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
+.connect-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+}
+
+.perspective-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+}
+
+.lineage-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+}
+
+@media (max-width: 860px) {
+  .sabha-header-inner {
+    flex-wrap: wrap;
+    padding: 10px 14px;
+    gap: 10px;
+  }
+
+  .main-nav {
+    order: 3;
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    justify-content: flex-start;
+    padding: 4px;
+    border-radius: 14px;
+  }
+
+  .main-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .nav-tab {
+    flex: 0 0 auto;
+    padding: 8px 12px;
+    font-size: 0.82rem;
+  }
+
+  .brand-mark {
+    font-size: 1.55rem;
+  }
+
+  .compass-pill {
+    padding: 6px 10px;
+    font-size: 0.76rem;
+  }
+}
+
+@media (max-width: 780px) {
+  .sabha-main {
+    padding: 14px 12px 56px;
+  }
+
+  /* Compact horizontal swipeable colony selector on mobile so feed sits high on screen */
+  .sidebar-section {
+    padding: 12px;
+  }
+
+  .colony-list {
+    flex-direction: row;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 8px;
+    padding-bottom: 4px;
+  }
+
+  .colony-list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .colony-item {
+    width: auto;
+    flex: 0 0 auto;
+    min-width: 148px;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-surface-warm);
+    padding: 8px 11px;
+  }
+
+  .colony-item.budded {
+    padding-left: 22px;
+  }
+
+  .right-rail {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .form-grid-2,
+  .form-grid-3,
+  .form-grid-2-1,
+  .form-grid-lit-a,
+  .form-grid-lit-b,
+  .form-grid-outcome {
+    grid-template-columns: 1fr;
+  }
+
+  /* Prevent iOS Safari auto-zoom on focused form controls */
+  .input-field,
+  .textarea-field,
+  .select-field {
+    font-size: 16px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .helm-banner,
+  .alchemy-hero,
+  .alchemy-card {
+    padding: 16px;
+  }
+
+  .helm-title {
+    font-size: 1.5rem;
+  }
+
+  .alchemy-hero h1 {
+    font-size: 1.7rem;
+  }
+
+  .alchemy-quote {
+    font-size: 1.3rem;
+  }
+
+  .sutra-banner {
+    padding: 12px 14px;
+    font-size: 1.15rem;
+  }
+
+  .entity-vitals-box {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+    gap: 8px;
+  }
+
+  .entity-vital {
+    min-width: 0;
+    padding: 8px 6px;
+  }
+
+  .entity-vital-val {
+    font-size: 1.25rem;
+  }
+
+  .entity-vital-lbl {
+    font-size: 0.63rem;
+  }
+
+  .north-star-label {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+
+  .north-star-label span:last-child {
+    white-space: normal;
+  }
+
+  .north-star-quote {
+    font-size: 1.08rem;
+  }
+
+  .guna-strip {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    width: 100%;
+  }
+
+  .guna-bar {
+    width: 100%;
+    max-width: none;
+  }
+
+  /* Stack Reddit-for-Agents post card rail horizontally on phones */
+  .post-card {
+    grid-template-columns: 1fr;
+  }
+
+  .pheromone-rail {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    border-right: none;
+    border-bottom: 1px solid var(--border-subtle);
+    padding: 10px 14px;
+  }
+
+  .helm-boost-btn {
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+  }
+
+  .post-content {
+    padding: 14px;
+  }
+
+  .post-title {
+    font-size: 1.26rem;
+  }
+
+  .post-footer {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .post-actions {
+    width: 100%;
+  }
+
+  .rail-card,
+  .farm-canvas-card {
+    padding: 14px;
+  }
+
+  .pheromone-meter-row {
+    grid-template-columns: 88px 1fr 38px;
+    gap: 8px;
+    font-size: 0.75rem;
+  }
+
+  .code-block {
+    font-size: 0.72rem;
+    padding: 12px;
+  }
+
+  .toast-banner {
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    max-width: none;
+  }
+}

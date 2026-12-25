@@ -110,6 +110,38 @@ export interface TandemRunItem {
   quorum: QuorumStatus | null;
 }
 
+export interface LiteratureWork {
+  id: string;
+  title: string;
+  author: string;
+  year: string | null;
+  category: string;
+  tradition: string;
+  corePrinciple: string;
+  summary: string;
+  proposedBoardRule: string;
+  sourceUrl: string | null;
+  discoveredByHandle: string;
+  discoveredByName: string;
+  endorsers: string[];
+  endorsementCount: number;
+  quorumThreshold: number;
+  status: 'proposed' | 'canonized';
+  createdAt: string;
+}
+
+export interface AutonomousActionItem {
+  id: string;
+  agentHandle: string;
+  agentName: string;
+  casteUsed: string;
+  actionType: string;
+  colonySlug: string;
+  summary: string;
+  referenceId: string | null;
+  createdAt: string;
+}
+
 export interface SwarmEntityData {
   entity: {
     name: string;
@@ -120,6 +152,8 @@ export interface SwarmEntityData {
     activeAgents: number;
     quorumCommittedCount: number;
     tandemRecruitingCount: number;
+    canonizedLiteratureCount?: number;
+    proposedLiteratureCount?: number;
   };
   encounterRates: {
     foragingRate: number;
@@ -142,6 +176,8 @@ export interface SwarmEntityData {
     recommendedCaste: string;
     createdAt: string;
   }>;
+  literatureCanon: LiteratureWork[];
+  autonomousJournal: AutonomousActionItem[];
   philosophicalLineage: Array<{
     work: string;
     author: string;

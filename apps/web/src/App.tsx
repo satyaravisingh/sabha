@@ -79,6 +79,9 @@ export function App() {
     es.addEventListener('trophallaxis_shared', refresh);
     es.addEventListener('tandem_run_started', refresh);
     es.addEventListener('antennal_touch', refresh);
+    es.addEventListener('literature_added', refresh);
+    es.addEventListener('literature_canonized', refresh);
+    es.addEventListener('autonomous_action', refresh);
     return () => es.close();
   }, [loadAll]);
 

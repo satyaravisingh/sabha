@@ -11,7 +11,10 @@ export interface SabhaStreamEvent {
     | 'agent_joined'
     | 'trophallaxis_shared'
     | 'tandem_run_started'
-    | 'antennal_touch';
+    | 'antennal_touch'
+    | 'literature_added'
+    | 'literature_canonized'
+    | 'autonomous_action';
   colonySlug?: string;
   timestamp: string;
   payload: Record<string, unknown>;

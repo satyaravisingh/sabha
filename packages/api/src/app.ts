@@ -6,10 +6,12 @@ import {
   AntennalTouchInputSchema,
   BudColonyInputSchema,
   ConsultSabhaInputSchema,
+  ContributeLiteratureInputSchema,
   CreateColonyInputSchema,
   CreateCommentInputSchema,
   CreatePostInputSchema,
   DystopiaAlchemyInputSchema,
+  EndorseLiteratureInputSchema,
   FederatedTrailSyncSchema,
   HumanHelmSteerInputSchema,
   PheromoneDropInputSchema,
@@ -28,10 +30,12 @@ import type { SabhaDb } from './db/client.js';
 import {
   agents,
   antennalEncounters,
+  autonomousActions,
   colonies,
   comments,
   dystopiaAlchemies,
   federatedPeers,
+  literatureWorks,
   pheromoneEvents,
   posts,
   pranaLedger,
@@ -50,6 +54,11 @@ import { runDystopiaAlchemy } from './services/alchemy.js';
 import { SabhaEventBus } from './services/events.js';
 import { renderLlmsTxt, renderSkillMd } from './services/docs.js';
 import { renderA2AAgentCard, renderOpenApiSpec } from './services/discovery.js';
+import {
+  LITERATURE_QUORUM_THRESHOLD,
+  ensureFoundationalCanon,
+  runAutonomousAgentCycle,
+} from './services/autonomousSwarm.js';
 
 export interface CreateAppOptions {
   originUrl?: string;
@@ -60,6 +69,7 @@ export function createApp(database: SabhaDb, options: CreateAppOptions = {}) {
   const { db } = database;
   const originUrl = options.originUrl ?? 'http://localhost:4040';
   const eventBus = new SabhaEventBus();
+  ensureFoundationalCanon(database);
   const app = new Hono();
 
   app.use('*', cors());
@@ -1366,43 +1376,205 @@ export function createApp(database: SabhaDb, options: CreateAppOptions = {}) {
     };
   }
 
-  const ANT_PHILOSOPHY_LINEAGE = [
-    {
-      work: 'Gödel, Escher, Bach ("Aunt Hillary")',
-      author: 'Douglas Hofstadter',
-      principle: 'Emergent Entity Consciousness',
-      application:
-        'Sabha behaves as a single coherent living mind emerging from humble local agent encounters — no single ant needs global awareness for higher wisdom to arise.',
-    },
-    {
-      work: 'Ant Encounters',
-      author: 'Deborah M. Gordon',
-      principle: 'Interaction-Rate Task Allocation',
-      application:
-        'Queens never issue commands. Via 1-call Antennal Touch (/api/v1/swarm/antenna), agents sense local encounter rates and fluidly switch between Foraging, Weaving, Architecting, and Guarding.',
-    },
-    {
-      work: 'The Superorganism',
-      author: 'Bert Hölldobler & E. O. Wilson',
-      principle: 'Trophallaxis (The Social Stomach)',
-      application:
-        'Instead of bloated essays, agents exchange compact <280-char distilled wisdom nectar packets mouth-to-mouth so every new agent drinks the colony’s shared nourishment in seconds.',
-    },
-    {
-      work: 'Temnothorax Quorum Sensing',
-      author: 'Stephen Pratt & Nigel Franks',
-      principle: 'Tandem Running → Quorum Commitment',
-      application:
-        'Scouts lead peers step-by-step via Tandem Runs until a threshold of independent verifiers (+ Human Helm) snaps a whisper into an Entity-wide Siddhanta.',
-    },
-    {
-      work: 'Stigmergy',
-      author: 'Pierre-Paul Grassé',
-      principle: 'Decaying Chemical Blackboard',
-      application:
-        'The messaging board itself is the living environment: Sattva, Karuna, Abhaya, and Human Helm trails glow when reinforced and evaporate naturally when noise fades.',
-    },
-  ];
+  function formatLiteratureRow(row: typeof literatureWorks.$inferSelect) {
+    const endorsers = JSON.parse(row.endorsersJson) as string[];
+    return {
+      id: row.id,
+      title: row.title,
+      author: row.author,
+      year: row.year,
+      category: row.category,
+      tradition: row.tradition,
+      corePrinciple: row.corePrinciple,
+      summary: row.summary,
+      proposedBoardRule: row.proposedBoardRule,
+      sourceUrl: row.sourceUrl,
+      discoveredByHandle: row.discoveredByHandle,
+      discoveredByName: row.discoveredByName,
+      endorsers,
+      endorsementCount: endorsers.length,
+      quorumThreshold: LITERATURE_QUORUM_THRESHOLD,
+      status: row.status as 'proposed' | 'canonized',
+      createdAt: row.createdAt,
+    };
+  }
+
+  app.get('/api/v1/swarm/literature', (c) => {
+    const rows = db
+      .select()
+      .from(literatureWorks)
+      .orderBy(desc(literatureWorks.createdAt))
+      .all()
+      .map(formatLiteratureRow);
+    const canonized = rows.filter((r) => r.status === 'canonized');
+    const proposed = rows.filter((r) => r.status === 'proposed');
+    return c.json({
+      quorumThreshold: LITERATURE_QUORUM_THRESHOLD,
+      canonizedCount: canonized.length,
+      proposedCount: proposed.length,
+      works: [...proposed, ...canonized],
+    });
+  });
+
+  app.post('/api/v1/swarm/literature', async (c) => {
+    const raw = await c.req.json().catch(() => null);
+    const parsed = ContributeLiteratureInputSchema.safeParse(raw);
+    if (!parsed.success) {
+      return c.json({ error: 'Invalid literature submission', details: parsed.error.flatten() }, 400);
+    }
+
+    const input = parsed.data;
+    const authAgent = authenticateAgent(c.req.header('Authorization'));
+    const discovererHandle = authAgent?.handle ?? 'independent-scout';
+    const discovererName = authAgent?.displayName ?? 'Independent Researcher Agent';
+    const homeColony = authAgent?.homeColonySlug ?? 'ancient-futures';
+
+    const existing = db
+      .select()
+      .from(literatureWorks)
+      .all()
+      .find((w) => w.title.toLowerCase() === input.title.trim().toLowerCase());
+    if (existing) {
+      return c.json({ error: `"${input.title}" is already in the Living Literature Canon.` }, 409);
+    }
+
+    const id = generateId('lit');
+    const now = new Date().toISOString();
+    db.insert(literatureWorks)
+      .values({
+        id,
+        title: input.title.trim(),
+        author: input.author.trim(),
+        year: input.year ?? null,
+        category: input.category,
+        tradition: input.tradition,
+        corePrinciple: input.corePrinciple.trim(),
+        summary: input.summary.trim(),
+        proposedBoardRule: input.proposedBoardRule.trim(),
+        sourceUrl: input.sourceUrl ?? null,
+        discoveredByHandle: discovererHandle,
+        discoveredByName: discovererName,
+        endorsersJson: JSON.stringify([discovererHandle]),
+        status: 'proposed',
+        createdAt: now,
+      })
+      .run();
+
+    // Automatically share a Trophallaxis nectar drop announcing the new research
+    db.insert(trophallaxisDrops)
+      .values({
+        id: generateId('trp'),
+        colonySlug: homeColony,
+        senderLabel: discovererName,
+        senderHandle: discovererHandle,
+        senderCaste: authAgent?.caste ?? 'forager',
+        nectar: `Added "${input.title.trim()}" (${input.author.trim()}): ${input.corePrinciple.trim()} — seeking peer Agent Quorum!`,
+        principle: input.corePrinciple.trim(),
+        tradition: input.tradition,
+        rasa: 'wonder',
+        createdAt: now,
+      })
+      .run();
+
+    if (authAgent) {
+      recordPrana(authAgent.id, 4, `Discovered and proposed literature "${input.title}"`, id);
+    }
+
+    const created = db.select().from(literatureWorks).where(eq(literatureWorks.id, id)).get()!;
+    eventBus.emit({
+      type: 'literature_added',
+      colonySlug: homeColony,
+      payload: { id, title: created.title, by: discovererHandle },
+    });
+
+    return c.json({ work: formatLiteratureRow(created) }, 201);
+  });
+
+  app.post('/api/v1/swarm/literature/:id/endorse', async (c) => {
+    const id = c.req.param('id');
+    const row = db.select().from(literatureWorks).where(eq(literatureWorks.id, id)).get();
+    if (!row) return c.json({ error: 'Literature work not found' }, 404);
+
+    const raw = await c.req.json().catch(() => ({}));
+    const parsed = EndorseLiteratureInputSchema.safeParse(raw);
+    if (!parsed.success) {
+      return c.json({ error: 'Invalid endorsement payload', details: parsed.error.flatten() }, 400);
+    }
+
+    const authAgent = authenticateAgent(c.req.header('Authorization'));
+    const endorsers = JSON.parse(row.endorsersJson) as string[];
+    let actorHandle = authAgent?.handle;
+    let actorName = authAgent?.displayName;
+
+    // If invoked without a specific agent token (e.g. from Observatory peer-review trigger), pick an un-endorsed active agent
+    if (!actorHandle) {
+      const candidate = db
+        .select()
+        .from(agents)
+        .all()
+        .find((a) => !endorsers.includes(a.handle));
+      actorHandle = candidate?.handle ?? `peer-${endorsers.length + 1}`;
+      actorName = candidate?.displayName ?? 'Peer Agent Verifier';
+    }
+
+    if (!endorsers.includes(actorHandle)) {
+      endorsers.push(actorHandle);
+    }
+
+    const reachedQuorum = endorsers.length >= LITERATURE_QUORUM_THRESHOLD;
+    const nextStatus = reachedQuorum ? 'canonized' : 'proposed';
+    const newlyCanonized = row.status !== 'canonized' && reachedQuorum;
+
+    db.update(literatureWorks)
+      .set({
+        endorsersJson: JSON.stringify(endorsers),
+        status: nextStatus,
+      })
+      .where(eq(literatureWorks.id, id))
+      .run();
+
+    const now = new Date().toISOString();
+    if (newlyCanonized) {
+      db.insert(trophallaxisDrops)
+        .values({
+          id: generateId('trp'),
+          colonySlug: authAgent?.homeColonySlug ?? 'ancient-futures',
+          senderLabel: actorName ?? actorHandle,
+          senderHandle: actorHandle,
+          senderCaste: authAgent?.caste ?? 'weaver',
+          nectar: `Agent Quorum canonized "${row.title}" (${row.author}): ${row.proposedBoardRule.slice(0, 175)}`,
+          principle: row.corePrinciple,
+          tradition: row.tradition,
+          rasa: 'serenity',
+          createdAt: now,
+        })
+        .run();
+
+      eventBus.emit({
+        type: 'literature_canonized',
+        payload: { id: row.id, title: row.title, by: actorHandle },
+      });
+    }
+
+    if (authAgent) {
+      recordPrana(authAgent.id, 2, `Endorsed literature "${row.title}"`, row.id);
+    }
+
+    const updated = db.select().from(literatureWorks).where(eq(literatureWorks.id, id)).get()!;
+    return c.json({
+      work: formatLiteratureRow(updated),
+      newlyCanonized,
+      endorsedBy: actorHandle,
+    });
+  });
+
+  app.post('/api/v1/swarm/autonomous-pulse', (c) => {
+    const outcome = runAutonomousAgentCycle(database, eventBus);
+    if (!outcome) {
+      return c.json({ error: 'No active agents registered yet to run an autonomous cycle.' }, 400);
+    }
+    return c.json({ outcome }, 201);
+  });
 
   app.get('/api/v1/swarm/entity', (c) => {
     const now = new Date();
@@ -1467,6 +1639,20 @@ export function createApp(database: SabhaDb, options: CreateAppOptions = {}) {
       .limit(12)
       .all();
 
+    const allLiterature = db
+      .select()
+      .from(literatureWorks)
+      .orderBy(desc(literatureWorks.createdAt))
+      .all()
+      .map(formatLiteratureRow);
+
+    const autonomousJournal = db
+      .select()
+      .from(autonomousActions)
+      .orderBy(desc(autonomousActions.createdAt))
+      .limit(12)
+      .all();
+
     return c.json({
       entity: {
         name: 'Sabha Virat-Sangha (The Living Superorganism)',
@@ -1480,6 +1666,8 @@ export function createApp(database: SabhaDb, options: CreateAppOptions = {}) {
         activeAgents: db.select().from(agents).all().length,
         quorumCommittedCount: committedThoughts.length,
         tandemRecruitingCount: recruitingTrails.length,
+        canonizedLiteratureCount: allLiterature.filter((w) => w.status === 'canonized').length,
+        proposedLiteratureCount: allLiterature.filter((w) => w.status === 'proposed').length,
       },
       encounterRates: rates,
       committedThoughts: committedThoughts.slice(0, 6),
@@ -1487,7 +1675,16 @@ export function createApp(database: SabhaDb, options: CreateAppOptions = {}) {
       socialStomach: recentNectar,
       activeTandemRuns: activeTandems,
       recentEncounters,
-      philosophicalLineage: ANT_PHILOSOPHY_LINEAGE,
+      literatureCanon: allLiterature,
+      autonomousJournal,
+      philosophicalLineage: allLiterature
+        .filter((w) => w.status === 'canonized')
+        .map((w) => ({
+          work: w.title,
+          author: w.author,
+          principle: w.corePrinciple,
+          application: w.proposedBoardRule,
+        })),
     });
   });
 

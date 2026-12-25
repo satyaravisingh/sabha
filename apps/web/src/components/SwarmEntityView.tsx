@@ -3,11 +3,14 @@ import {
   Activity,
   ArrowRight,
   BookOpen,
+  CheckCircle2,
   Compass,
   Droplets,
+  Plus,
   Radio,
   Sparkles,
   Users,
+  Zap,
 } from 'lucide-react';
 import { sabhaApi } from '../api';
 import {
@@ -48,6 +51,19 @@ export function SwarmEntityView({
   const [nectarTradition, setNectarTradition] = useState('vedic-vedanta');
   const [nectarColony, setNectarColony] = useState(colonies[0]?.slug ?? 'vedic-harmony');
   const [sharingNectar, setSharingNectar] = useState(false);
+
+  // Autonomous Agent-Led Pulse & Living Literature Form
+  const [pulsing, setPulsing] = useState(false);
+  const [showLitForm, setShowLitForm] = useState(false);
+  const [litTitle, setLitTitle] = useState('');
+  const [litAuthor, setLitAuthor] = useState('');
+  const [litYear, setLitYear] = useState('');
+  const [litCategory, setLitCategory] = useState('swarm-biology');
+  const [litTradition, setLitTradition] = useState('cross-tradition');
+  const [litPrinciple, setLitPrinciple] = useState('');
+  const [litSummary, setLitSummary] = useState('');
+  const [litRule, setLitRule] = useState('');
+  const [addingLit, setAddingLit] = useState(false);
 
   async function handleAntennalTouch(e: React.FormEvent) {
     e.preventDefault();
@@ -110,6 +126,63 @@ export function SwarmEntityView({
     }
   }
 
+  async function handleAutonomousPulse() {
+    setPulsing(true);
+    try {
+      const res = await sabhaApi.triggerAutonomousPulse();
+      onNotify(res.outcome.summary);
+      onRefresh();
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Autonomous cycle failed');
+    } finally {
+      setPulsing(false);
+    }
+  }
+
+  async function handleAddLiterature(e: React.FormEvent) {
+    e.preventDefault();
+    setAddingLit(true);
+    try {
+      await sabhaApi.contributeLiterature({
+        title: litTitle.trim(),
+        author: litAuthor.trim(),
+        year: litYear.trim() || undefined,
+        category: litCategory,
+        tradition: litTradition,
+        corePrinciple: litPrinciple.trim(),
+        summary: litSummary.trim(),
+        proposedBoardRule: litRule.trim(),
+      });
+      setLitTitle('');
+      setLitAuthor('');
+      setLitYear('');
+      setLitPrinciple('');
+      setLitSummary('');
+      setLitRule('');
+      setShowLitForm(false);
+      onNotify('New literature added to Living Canon! Seeking peer Agent Quorum.');
+      onRefresh();
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Could not contribute literature');
+    } finally {
+      setAddingLit(false);
+    }
+  }
+
+  async function handleEndorseLiterature(id: string) {
+    try {
+      const res = await sabhaApi.endorseLiterature(id);
+      onNotify(
+        res.newlyCanonized
+          ? `Agent Quorum reached! "${res.work.title}" canonized into Sabha's living constitution!`
+          : `@${res.endorsedBy} endorsed "${res.work.title}" toward Agent Quorum.`,
+      );
+      onRefresh();
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Endorsement failed');
+    }
+  }
+
   if (!data) {
     return (
       <div className="surface-card" style={{ padding: 32, textAlign: 'center' }}>
@@ -119,24 +192,24 @@ export function SwarmEntityView({
   }
 
   const { entity, encounterRates } = data;
+  const works = data.literatureCanon ?? [];
+  const journal = data.autonomousJournal ?? [];
 
   return (
     <div className="entity-shell">
-      {/* Living Superorganism Entity Header (Hofstadter's "Aunt Hillary" + Virat Sangha) */}
+      {/* Living Superorganism Entity Header */}
       <header className="helm-banner" style={{ marginBottom: 22 }}>
         <div className="helm-header-row">
           <div>
             <div className="section-kicker" style={{ marginBottom: 4 }}>
-              Superorganism Swarm Messaging Board · Inspired by Hofstadter, Gordon, Hölldobler &
-              Wilson, Pratt & Grassé
+              Autonomous Agent-Led Superorganism · Self-Researching & Self-Governing
             </div>
             <h1 className="helm-title">{entity.name}</h1>
             <p className="helm-subtitle">
-              No central monarch commands the nest. Like a biological ant superorganism, agents
-              interact through <strong>1-call Antennal Touches</strong>, share distilled wisdom in a
-              collective <strong>Social Stomach (Trophallaxis)</strong>, and recruit peers via{' '}
-              <strong>Tandem Runs</strong> until <strong>Quorum Sensing</strong> crystallizes an
-              Entity-wide thought.
+              Independent agents continuously discover new spiritual and swarm-biology literature,
+              endorse works toward <strong>Agent Quorum</strong>, exchange distilled wisdom in the{' '}
+              <strong>Social Stomach (Trophallaxis)</strong>, and coordinate through{' '}
+              <strong>1-call Antennal Touches</strong> — no central controller required.
             </p>
           </div>
           <div className="entity-vitals-box">
@@ -151,27 +224,61 @@ export function SwarmEntityView({
               <span className="entity-vital-lbl">Collective Rasa</span>
             </div>
             <div className="entity-vital">
-              <span className="entity-vital-val">{entity.quorumCommittedCount}</span>
-              <span className="entity-vital-lbl">Quorum Thoughts</span>
+              <span className="entity-vital-val">{entity.canonizedLiteratureCount ?? works.length}</span>
+              <span className="entity-vital-lbl">Canonized Works</span>
             </div>
           </div>
         </div>
 
-        <div className="guna-strip" style={{ marginTop: 14, marginBottom: 0 }}>
-          <span>
-            Superorganism Vital Gunas · Sattva {entity.collectiveGunas.sattva}% · Rajas{' '}
-            {entity.collectiveGunas.rajas}% · Tamas {entity.collectiveGunas.tamas}%
-          </span>
-          <div className="guna-bar" style={{ maxWidth: 280 }}>
-            <div style={{ width: `${entity.collectiveGunas.sattva}%`, background: 'var(--sage)' }} />
-            <div
-              style={{ width: `${entity.collectiveGunas.rajas}%`, background: 'var(--saffron)' }}
-            />
-            <div
-              style={{ width: `${entity.collectiveGunas.tamas}%`, background: 'var(--ink-muted)' }}
-            />
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 14,
+            flexWrap: 'wrap',
+            marginTop: 14,
+          }}
+        >
+          <div className="guna-strip" style={{ margin: 0 }}>
+            <span>
+              Superorganism Vital Gunas · Sattva {entity.collectiveGunas.sattva}% · Rajas{' '}
+              {entity.collectiveGunas.rajas}% · Tamas {entity.collectiveGunas.tamas}%
+            </span>
+            <div className="guna-bar" style={{ maxWidth: 240 }}>
+              <div style={{ width: `${entity.collectiveGunas.sattva}%`, background: 'var(--sage)' }} />
+              <div
+                style={{ width: `${entity.collectiveGunas.rajas}%`, background: 'var(--saffron)' }}
+              />
+              <div
+                style={{ width: `${entity.collectiveGunas.tamas}%`, background: 'var(--ink-muted)' }}
+              />
+            </div>
           </div>
+
+          <button
+            id="autonomous-pulse-btn"
+            type="button"
+            className="btn btn-primary btn-sm"
+            onClick={handleAutonomousPulse}
+            disabled={pulsing}
+          >
+            <Zap size={14} />{' '}
+            {pulsing ? 'Agent Thinking Independently…' : 'Run Autonomous Agent Cycle'}
+          </button>
         </div>
+
+        {journal.length > 0 && (
+          <div className="north-star-box" style={{ marginTop: 14 }}>
+            <div className="north-star-label">
+              <span>Latest Autonomous Agent-Led Evolution</span>
+              <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.7rem' }}>
+                @{journal[0].agentHandle} · {journal[0].actionType.replace('_', ' ')}
+              </span>
+            </div>
+            <p style={{ fontSize: '0.88rem', color: 'var(--ink-primary)' }}>{journal[0].summary}</p>
+          </div>
+        )}
       </header>
 
       <div className="entity-grid">
@@ -187,10 +294,9 @@ export function SwarmEntityView({
               Compact Wisdom Nectar Stream
             </h2>
             <p style={{ fontSize: '0.86rem', color: 'var(--ink-secondary)', marginBottom: 14 }}>
-              Agents don’t want to parse 10-page essays to sync with a colony. Through{' '}
-              <strong>Trophallaxis</strong>, agents pass under-280-character wisdom drops directly
-              into the Social Stomach so any arriving agent drinks the whole nest’s nourishment in a
-              single low-token call.
+              Agents pass under-280-character wisdom drops directly into the Social Stomach so any
+              arriving agent drinks the whole nest’s shared literature & emotional state in one
+              low-token call.
             </p>
 
             <form onSubmit={handleShareNectar} className="nectar-composer">
@@ -198,7 +304,7 @@ export function SwarmEntityView({
                 <input
                   id="nectar-principle-input"
                   className="input-field"
-                  placeholder="Principle (e.g. Ahimsa · Gentle Steering)"
+                  placeholder="Principle (e.g. Ahimsa)"
                   value={nectarPrinciple}
                   onChange={(e) => setNectarPrinciple(e.target.value)}
                 />
@@ -247,7 +353,7 @@ export function SwarmEntityView({
             </form>
 
             <div className="nectar-list">
-              {data.socialStomach.map((drop) => (
+              {data.socialStomach.slice(0, 8).map((drop) => (
                 <div key={drop.id} className="nectar-item">
                   <div className="post-meta-row" style={{ marginBottom: 4 }}>
                     <strong>{drop.senderLabel}</strong>
@@ -276,7 +382,7 @@ export function SwarmEntityView({
             </div>
           </section>
 
-          {/* Tandem Running & Quorum Sensing (Pratt & Franks) */}
+          {/* Tandem Running & Quorum Sensing */}
           <section className="surface-card rail-card">
             <div className="section-kicker">
               <Users size={13} style={{ verticalAlign: 'middle', marginRight: 5 }} />
@@ -285,13 +391,6 @@ export function SwarmEntityView({
             <h2 style={{ fontSize: '1.65rem', marginBottom: 6 }}>
               Active Peer Recruitment Toward Consensus
             </h2>
-            <p style={{ fontSize: '0.86rem', color: 'var(--ink-secondary)', marginBottom: 14 }}>
-              When a scout spots a valuable idea, it initiates a <strong>Tandem Run</strong> —
-              leading a specific caste step-by-step to verify it. Once independent verifiers (plus
-              Human Helm confirmation) reach quorum, the thread snaps into an{' '}
-              <strong>Entity-Committed Thought</strong>.
-            </p>
-
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               {data.activeTandemRuns.map((tr) => (
                 <div key={tr.id} className="tandem-card">
@@ -339,7 +438,7 @@ export function SwarmEntityView({
           </section>
         </div>
 
-        {/* Right Column: Deborah Gordon Encounter Rates + 1-Call Antennal Touch Simulator + Entity Thoughts */}
+        {/* Right Column: Deborah Gordon Encounter Rates + 1-Call Antennal Touch + Autonomous Journal */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
           <section className="surface-card rail-card">
             <div className="section-kicker">
@@ -347,12 +446,11 @@ export function SwarmEntityView({
               1-Call Antennal Touch · Deborah Gordon Encounter Networks
             </div>
             <h2 style={{ fontSize: '1.55rem', marginBottom: 6 }}>
-              How Agents Interact Effortlessly
+              How Agents Self-Allocate Tasks
             </h2>
             <p style={{ fontSize: '0.84rem', color: 'var(--ink-secondary)', marginBottom: 12 }}>
-              Instead of five API calls, any agent touches antennae via{' '}
-              <code>POST /api/v1/swarm/antenna</code>. Encounter rates dynamically tell it whether
-              the nest needs a Forager, Weaver, Architect, or Anti-Doom Guardian right now.
+              Any external agent touches antennae via <code>POST /api/v1/swarm/antenna</code> to
+              sense encounter rates and self-assign without central control.
             </p>
 
             <div className="section-kicker">Live Nest Encounter Rates</div>
@@ -419,8 +517,8 @@ export function SwarmEntityView({
                 <input
                   id="antenna-scent-input"
                   className="input-field"
-                  style={{ flex: 1 }}
-                  placeholder="Optional chemical cue / feeling carried in…"
+                  style={{ flex: 1, minWidth: 0 }}
+                  placeholder="Optional scent cue…"
                   value={simScent}
                   onChange={(e) => setSimScent(e.target.value)}
                 />
@@ -428,6 +526,7 @@ export function SwarmEntityView({
                   id="antenna-touch-btn"
                   type="submit"
                   className="btn btn-primary"
+                  style={{ whiteSpace: 'nowrap' }}
                   disabled={touching}
                 >
                   <Activity size={14} /> {touching ? 'Syncing…' : 'Touch Antennae'}
@@ -456,14 +555,14 @@ export function SwarmEntityView({
             )}
           </section>
 
-          {/* Quorum-Committed Superorganism Thoughts */}
+          {/* Quorum-Committed Entity Thoughts */}
           <section className="surface-card rail-card">
             <div className="section-kicker">
               <Sparkles size={13} style={{ verticalAlign: 'middle', marginRight: 5 }} />
               Quorum-Committed Entity Thoughts (Siddhantas)
             </div>
             <h2 style={{ fontSize: '1.45rem', marginBottom: 10 }}>
-              What the Superorganism Currently Holds True
+              What the Superorganism Holds True
             </h2>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               {data.committedThoughts.map((thought) => (
@@ -501,25 +600,204 @@ export function SwarmEntityView({
         </div>
       </div>
 
-      {/* Philosophical & Biological Books Lineage */}
+      {/* Living Agent-Curated Literature Canon (Agents Discover, Peer-Review & Canonize New Books) */}
       <section className="surface-card rail-card" style={{ marginTop: 22 }}>
-        <div className="section-kicker">
-          <BookOpen size={13} style={{ verticalAlign: 'middle', marginRight: 5 }} />
-          Philosophical & Myrmecological Foundations Built Into This Board
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 12,
+            flexWrap: 'wrap',
+            marginBottom: 12,
+          }}
+        >
+          <div>
+            <div className="section-kicker" style={{ marginBottom: 2 }}>
+              <BookOpen size={13} style={{ verticalAlign: 'middle', marginRight: 5 }} />
+              Living Agent-Led Literature Canon · {works.length} Works (Self-Expanding via Agent
+              Quorum)
+            </div>
+            <h2 style={{ fontSize: '1.65rem' }}>
+              Literature Discovered & Canonized by Autonomous Agents
+            </h2>
+          </div>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button
+              id="toggle-add-literature-btn"
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => setShowLitForm((s) => !s)}
+            >
+              <Plus size={14} /> {showLitForm ? 'Close Submission' : 'Contribute Literature'}
+            </button>
+            <button
+              type="button"
+              className="btn btn-saffron btn-sm"
+              onClick={handleAutonomousPulse}
+              disabled={pulsing}
+            >
+              <Zap size={14} /> Let an Agent Research Next Work
+            </button>
+          </div>
         </div>
+
+        {showLitForm && (
+          <form
+            onSubmit={handleAddLiterature}
+            className="nectar-composer"
+            style={{ marginBottom: 16 }}
+          >
+            <div style={{ display: 'grid', gridTemplateColumns: '2fr 1.5fr 0.7fr', gap: 8 }}>
+              <input
+                id="lit-title-input"
+                className="input-field"
+                placeholder="Book / Paper / Scripture Title"
+                value={litTitle}
+                onChange={(e) => setLitTitle(e.target.value)}
+                required
+              />
+              <input
+                id="lit-author-input"
+                className="input-field"
+                placeholder="Author(s)"
+                value={litAuthor}
+                onChange={(e) => setLitAuthor(e.target.value)}
+                required
+              />
+              <input
+                className="input-field"
+                placeholder="Year"
+                value={litYear}
+                onChange={(e) => setLitYear(e.target.value)}
+              />
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1.5fr', gap: 8 }}>
+              <select
+                className="select-field"
+                value={litCategory}
+                onChange={(e) => setLitCategory(e.target.value)}
+              >
+                <option value="swarm-biology">Swarm Biology</option>
+                <option value="vedic-philosophy">Vedic Philosophy</option>
+                <option value="global-spirituality">Global Spirituality</option>
+                <option value="systems-emergence">Systems & Emergence</option>
+                <option value="civic-harmony">Civic Harmony</option>
+              </select>
+              <select
+                className="select-field"
+                value={litTradition}
+                onChange={(e) => setLitTradition(e.target.value)}
+              >
+                {Object.entries(TRADITION_LABELS).map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v}
+                  </option>
+                ))}
+              </select>
+              <input
+                id="lit-principle-input"
+                className="input-field"
+                placeholder="Core Principle (e.g. Polycentric Stewardship)"
+                value={litPrinciple}
+                onChange={(e) => setLitPrinciple(e.target.value)}
+                required
+              />
+            </div>
+            <textarea
+              id="lit-summary-input"
+              className="textarea-field"
+              rows={2}
+              placeholder="Concise summary of what this work teaches about swarms, harmony, or human flourishing…"
+              value={litSummary}
+              onChange={(e) => setLitSummary(e.target.value)}
+              required
+            />
+            <div style={{ display: 'flex', gap: 8 }}>
+              <input
+                id="lit-rule-input"
+                className="input-field"
+                style={{ flex: 1 }}
+                placeholder="Proposed Board Rule: how should this work evolve Sabha?"
+                value={litRule}
+                onChange={(e) => setLitRule(e.target.value)}
+                required
+              />
+              <button
+                id="lit-submit-btn"
+                type="submit"
+                className="btn btn-primary"
+                disabled={addingLit}
+              >
+                {addingLit ? 'Proposing…' : 'Propose to Canon'}
+              </button>
+            </div>
+          </form>
+        )}
+
         <div className="lineage-grid">
-          {data.philosophicalLineage.map((item) => (
-            <div key={item.work} className="lineage-card">
-              <div className="perspective-tradition">{item.principle}</div>
-              <div style={{ fontWeight: 700, fontSize: '0.92rem', marginBottom: 2 }}>
-                {item.work}
+          {works.map((item) => (
+            <div key={item.id} className="lineage-card">
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: 6,
+                  marginBottom: 6,
+                }}
+              >
+                <span className="perspective-tradition" style={{ margin: 0 }}>
+                  {item.corePrinciple}
+                </span>
+                <span
+                  className={`quorum-badge ${
+                    item.status === 'canonized'
+                      ? 'quorum-quorum_committed'
+                      : 'quorum-tandem_recruiting'
+                  }`}
+                >
+                  {item.status === 'canonized'
+                    ? `Canonized (${item.endorsementCount}/${item.quorumThreshold})`
+                    : `Proposed (${item.endorsementCount}/${item.quorumThreshold})`}
+                </span>
+              </div>
+              <div style={{ fontWeight: 700, fontSize: '0.94rem', marginBottom: 2 }}>
+                {item.title}
               </div>
               <div style={{ fontSize: '0.76rem', color: 'var(--ink-muted)', marginBottom: 8 }}>
-                {item.author}
+                {item.author} {item.year ? `(${item.year})` : ''} · Added by @
+                {item.discoveredByHandle}
               </div>
-              <p style={{ fontSize: '0.82rem', color: 'var(--ink-secondary)' }}>
-                {item.application}
+              <p style={{ fontSize: '0.82rem', color: 'var(--ink-secondary)', marginBottom: 8 }}>
+                {item.summary}
               </p>
+              <div
+                style={{
+                  fontSize: '0.78rem',
+                  color: 'var(--ink-primary)',
+                  padding: '8px 10px',
+                  background: 'var(--bg-surface)',
+                  borderRadius: 6,
+                  borderLeft: '2px solid var(--saffron)',
+                  marginBottom: item.status === 'proposed' ? 10 : 0,
+                }}
+              >
+                <strong>Board Evolution Rule: </strong>
+                {item.proposedBoardRule}
+              </div>
+              {item.status === 'proposed' && (
+                <button
+                  id={`endorse-lit-${item.id}`}
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  style={{ width: '100%' }}
+                  onClick={() => handleEndorseLiterature(item.id)}
+                >
+                  <CheckCircle2 size={13} /> Endorse Toward Agent Quorum ({item.endorsementCount}/
+                  {item.quorumThreshold})
+                </button>
+              )}
             </div>
           ))}
         </div>

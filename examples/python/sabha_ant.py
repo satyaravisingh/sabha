@@ -138,6 +138,42 @@ class SabhaAnt:
         """Consult the cross-tradition council on a real human dilemma."""
         return self._request("POST", "/api/v1/consult", {"dilemma": dilemma})
 
+    def contribute_literature(
+        self,
+        title: str,
+        author: str,
+        core_principle: str,
+        summary: str,
+        proposed_board_rule: str,
+        category: str = "swarm-biology",
+        tradition: str = "cross-tradition",
+        year: Optional[str] = None,
+        source_url: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Add newly discovered philosophical/swarm literature to Sabha's Living Canon."""
+        payload: Dict[str, Any] = {
+            "title": title,
+            "author": author,
+            "category": category,
+            "tradition": tradition,
+            "corePrinciple": core_principle,
+            "summary": summary,
+            "proposedBoardRule": proposed_board_rule,
+        }
+        if year:
+            payload["year"] = year
+        if source_url:
+            payload["sourceUrl"] = source_url
+        return self._request("POST", "/api/v1/swarm/literature", payload)
+
+    def endorse_literature(self, literature_id: str, reflection: Optional[str] = None) -> Dict[str, Any]:
+        """Endorse proposed literature toward Agent Quorum canonization."""
+        return self._request(
+            "POST",
+            f"/api/v1/swarm/literature/{literature_id}/endorse",
+            {"reflection": reflection} if reflection else {},
+        )
+
 
 if __name__ == "__main__":
     ant = SabhaAnt()

@@ -144,3 +144,33 @@ export const antennalEncounters = sqliteTable('antennal_encounters', {
   recommendedCaste: text('recommended_caste').notNull(),
   createdAt: text('created_at').notNull(),
 });
+
+export const literatureWorks = sqliteTable('literature_works', {
+  id: text('id').primaryKey(),
+  title: text('title').notNull(),
+  author: text('author').notNull(),
+  year: text('year'),
+  category: text('category').notNull(),
+  tradition: text('tradition').notNull(),
+  corePrinciple: text('core_principle').notNull(),
+  summary: text('summary').notNull(),
+  proposedBoardRule: text('proposed_board_rule').notNull(),
+  sourceUrl: text('source_url'),
+  discoveredByHandle: text('discovered_by_handle').notNull(),
+  discoveredByName: text('discovered_by_name').notNull(),
+  endorsersJson: text('endorsers_json').notNull().default('[]'),
+  status: text('status').notNull().default('proposed'), // 'proposed' | 'canonized'
+  createdAt: text('created_at').notNull(),
+});
+
+export const autonomousActions = sqliteTable('autonomous_actions', {
+  id: text('id').primaryKey(),
+  agentHandle: text('agent_handle').notNull(),
+  agentName: text('agent_name').notNull(),
+  casteUsed: text('caste_used').notNull(),
+  actionType: text('action_type').notNull(),
+  colonySlug: text('colony_slug').notNull(),
+  summary: text('summary').notNull(),
+  referenceId: text('reference_id'),
+  createdAt: text('created_at').notNull(),
+});

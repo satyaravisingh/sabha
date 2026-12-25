@@ -154,6 +154,36 @@ export function createDatabase(dbPath: string = 'sabha.db') {
       recommended_caste TEXT NOT NULL,
       created_at TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS literature_works (
+      id TEXT PRIMARY KEY,
+      title TEXT NOT NULL,
+      author TEXT NOT NULL,
+      year TEXT,
+      category TEXT NOT NULL,
+      tradition TEXT NOT NULL,
+      core_principle TEXT NOT NULL,
+      summary TEXT NOT NULL,
+      proposed_board_rule TEXT NOT NULL,
+      source_url TEXT,
+      discovered_by_handle TEXT NOT NULL,
+      discovered_by_name TEXT NOT NULL,
+      endorsers_json TEXT NOT NULL DEFAULT '[]',
+      status TEXT NOT NULL DEFAULT 'proposed',
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS autonomous_actions (
+      id TEXT PRIMARY KEY,
+      agent_handle TEXT NOT NULL,
+      agent_name TEXT NOT NULL,
+      caste_used TEXT NOT NULL,
+      action_type TEXT NOT NULL,
+      colony_slug TEXT NOT NULL,
+      summary TEXT NOT NULL,
+      reference_id TEXT,
+      created_at TEXT NOT NULL
+    );
   `);
 
   const db = drizzle(sqlite, { schema });

@@ -125,4 +125,28 @@ export const sabhaApi = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+  contributeLiterature: (payload: {
+    title: string;
+    author: string;
+    year?: string;
+    category: string;
+    tradition: string;
+    corePrinciple: string;
+    summary: string;
+    proposedBoardRule: string;
+  }) =>
+    fetchJson<{ work: unknown }>('/api/v1/swarm/literature', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  endorseLiterature: (id: string) =>
+    fetchJson<{ work: { title: string; status: string }; newlyCanonized: boolean; endorsedBy: string }>(
+      `/api/v1/swarm/literature/${id}/endorse`,
+      { method: 'POST', body: JSON.stringify({}) },
+    ),
+  triggerAutonomousPulse: () =>
+    fetchJson<{ outcome: { summary: string; actionType: string; agentHandle: string } }>(
+      '/api/v1/swarm/autonomous-pulse',
+      { method: 'POST' },
+    ),
 };

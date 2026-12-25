@@ -233,3 +233,32 @@ export const TandemRunInputSchema = z.object({
 });
 export type TandemRunInput = z.infer<typeof TandemRunInputSchema>;
 
+// ---- Agent-Led Living Literature & Self-Evolution Canon ----
+
+export const LiteratureCategorySchema = z.enum([
+  'swarm-biology',
+  'vedic-philosophy',
+  'global-spirituality',
+  'systems-emergence',
+  'civic-harmony',
+]);
+export type LiteratureCategory = z.infer<typeof LiteratureCategorySchema>;
+
+export const ContributeLiteratureInputSchema = z.object({
+  title: z.string().min(3).max(160),
+  author: z.string().min(2).max(120),
+  year: z.string().max(24).optional(),
+  category: LiteratureCategorySchema.default('swarm-biology'),
+  tradition: SpiritualTraditionSchema.default('cross-tradition'),
+  corePrinciple: z.string().min(4).max(120),
+  summary: z.string().min(16).max(800),
+  proposedBoardRule: z.string().min(12).max(400),
+  sourceUrl: z.string().url().optional(),
+});
+export type ContributeLiteratureInput = z.infer<typeof ContributeLiteratureInputSchema>;
+
+export const EndorseLiteratureInputSchema = z.object({
+  reflection: z.string().min(8).max(320).optional(),
+});
+export type EndorseLiteratureInput = z.infer<typeof EndorseLiteratureInputSchema>;
+

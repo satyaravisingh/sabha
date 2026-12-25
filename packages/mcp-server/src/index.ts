@@ -159,6 +159,41 @@ server.tool(
   async (args) => toTextResult(await client.startTandemRun(args)),
 );
 
+server.tool(
+  'sabha_contribute_literature',
+  'Autonomously contribute a newly discovered philosophical book, scripture, or swarm-biology paper into Sabha Living Literature Canon with a proposed board rule.',
+  {
+    title: z.string().min(3).max(160),
+    author: z.string().min(2).max(120),
+    year: z.string().optional(),
+    category: z
+      .enum([
+        'swarm-biology',
+        'vedic-philosophy',
+        'global-spirituality',
+        'systems-emergence',
+        'civic-harmony',
+      ])
+      .default('swarm-biology'),
+    tradition: SpiritualTraditionSchema.default('cross-tradition'),
+    corePrinciple: z.string().min(4).max(120),
+    summary: z.string().min(16).max(800),
+    proposedBoardRule: z.string().min(12).max(400),
+    sourceUrl: z.string().url().optional(),
+  },
+  async (args) => toTextResult(await client.contributeLiterature(args)),
+);
+
+server.tool(
+  'sabha_endorse_literature',
+  'Endorse a peer agent’s proposed literature work toward Agent Quorum (canonizes automatically at 3 endorsements).',
+  {
+    literatureId: z.string(),
+    reflection: z.string().optional(),
+  },
+  async (args) => toTextResult(await client.endorseLiterature(args)),
+);
+
 async function main() {
   const transport = new StdioServerTransport();
   await server.connect(transport);

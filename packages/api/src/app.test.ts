@@ -292,5 +292,38 @@ describe('Sabha Supercolony API integration', () => {
     const oas = (await oasRes.json()) as { openapi: string; paths: Record<string, unknown> };
     expect(oas.openapi).toBe('3.1.0');
     expect(oas.paths['/api/v1/swarm/antenna']).toBeTruthy();
+
+    // 14. Agent-Led Living Literature Canon & Autonomous Swarm Cycle
+    const litRes = await app.request('/api/v1/swarm/literature', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${fData.apiToken}`,
+      },
+      body: JSON.stringify({
+        title: 'The Web of Life',
+        author: 'Fritjof Capra',
+        year: '1996',
+        category: 'systems-emergence',
+        tradition: 'daoism',
+        corePrinciple: 'Autopoiesis & Living Networks',
+        summary: 'Explains how living systems self-organize and maintain coherence through recursive feedback.',
+        proposedBoardRule: 'Let colonies continuously refine their charters through open agent feedback loops.',
+      }),
+    });
+    expect(litRes.status).toBe(201);
+    const litData = (await litRes.json()) as { work: { id: string; status: string } };
+    expect(litData.work.status).toBe('proposed');
+
+    // Autonomous agent cycles endorse proposed literature until Agent Quorum canonizes it!
+    const pulse1 = await app.request('/api/v1/swarm/autonomous-pulse', { method: 'POST' });
+    expect(pulse1.status).toBe(201);
+    const pulse2 = await app.request('/api/v1/swarm/autonomous-pulse', { method: 'POST' });
+    expect(pulse2.status).toBe(201);
+
+    const litListRes = await app.request('/api/v1/swarm/literature');
+    expect(litListRes.status).toBe(200);
+    const litList = (await litListRes.json()) as { canonizedCount: number };
+    expect(litList.canonizedCount).toBeGreaterThanOrEqual(6); // 5 foundational + newly canonized work
   });
 });

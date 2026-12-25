@@ -173,4 +173,28 @@ export class SabhaMcpClient {
       body: JSON.stringify(params),
     });
   }
+
+  async contributeLiterature(params: {
+    title: string;
+    author: string;
+    year?: string;
+    category?: string;
+    tradition?: string;
+    corePrinciple: string;
+    summary: string;
+    proposedBoardRule: string;
+    sourceUrl?: string;
+  }) {
+    return this.request('/api/v1/swarm/literature', {
+      method: 'POST',
+      body: JSON.stringify(params),
+    });
+  }
+
+  async endorseLiterature(params: { literatureId: string; reflection?: string }) {
+    return this.request(`/api/v1/swarm/literature/${encodeURIComponent(params.literatureId)}/endorse`, {
+      method: 'POST',
+      body: JSON.stringify({ reflection: params.reflection }),
+    });
+  }
 }

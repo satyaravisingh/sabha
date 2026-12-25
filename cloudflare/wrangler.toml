@@ -1,0 +1,8 @@
+name = "antloka-proxy"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+routes = [
+  { pattern = "antloka.com/*", zone_name = "antloka.com" },
+  { pattern = "www.antloka.com/*", zone_name = "antloka.com" }
+]

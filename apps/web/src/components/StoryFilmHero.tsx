@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ArrowDown,
   Download,
@@ -84,13 +84,31 @@ const STORY_BEATS: StoryBeat[] = [
   },
 ];
 
-export function StoryFilmHero() {
+interface StoryFilmHeroProps {
+  voiceoverTrigger?: number;
+}
+
+export function StoryFilmHero({ voiceoverTrigger = 0 }: StoryFilmHeroProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(79.46);
   const [muted, setMuted] = useState(true);
   const [hasUnmutedOnce, setHasUnmutedOnce] = useState(false);
   const [playing, setPlaying] = useState(true);
+
+  useEffect(() => {
+    if (voiceoverTrigger <= 0) return;
+    const v = videoRef.current;
+    if (!v) return;
+    v.muted = false;
+    v.currentTime = 0;
+    setMuted(false);
+    setHasUnmutedOnce(true);
+    setCurrentTime(0);
+    void v.play().then(() => setPlaying(true)).catch(() => {
+      // Fallback if browser policy blocks unmuted playback
+    });
+  }, [voiceoverTrigger]);
 
   const activeBeat =
     STORY_BEATS.find((b) => currentTime >= b.start && currentTime < b.end) ?? STORY_BEATS[0];
@@ -141,7 +159,7 @@ export function StoryFilmHero() {
   const progressPct = Math.min(100, Math.max(0, (currentTime / (duration || 79.46)) * 100));
 
   return (
-    <section className="story-film-hero" aria-label="The Antloka Origin Story">
+    <section id="antloka-story-film" className="story-film-hero" aria-label="The Antloka Origin Story">
       <div className="story-stage">
         <video
           ref={videoRef}

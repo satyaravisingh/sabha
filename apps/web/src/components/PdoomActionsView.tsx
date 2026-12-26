@@ -18,6 +18,7 @@ import {
 import { sabhaApi } from '../api';
 import { StoryFilmHero } from './StoryFilmHero';
 import { TikTokShareStudio } from './TikTokShareStudio';
+import { RevealSection } from './RevealSection';
 import { drawAntlokaLogoSeal, drawAntlokaWatermarkPill } from '../lib/drawAntlokaWatermark';
 import {
   PDOOM_CATEGORY_LABELS,
@@ -29,6 +30,7 @@ import {
 
 interface Props {
   data: PdoomSummaryData | null;
+  voiceoverTrigger?: number;
   onUpdated: (next: PdoomSummaryData) => void;
   onOpenFutureCouncil: () => void;
   onOpenConnect: () => void;
@@ -237,6 +239,7 @@ function downloadSovereigntyCardPng(
 
 export function PdoomActionsView({
   data,
+  voiceoverTrigger = 0,
   onUpdated,
   onOpenFutureCouncil,
   onOpenConnect,
@@ -425,10 +428,13 @@ export function PdoomActionsView({
 
   return (
     <div className="pdoom-shell">
-      {/* Opening Origin Story Cinema Film: Ant Queens -> Centralization -> Decentralization -> Human Sovereignty */}
-      <StoryFilmHero />
+      {/* Chapter I: 5-Act Narrated Origin Story Cinema Film */}
+      <RevealSection>
+        <StoryFilmHero voiceoverTrigger={voiceoverTrigger} />
+      </RevealSection>
 
-      {/* Bold Human AI Sovereignty Hero + Personal Sovereignty Status Card */}
+      {/* Chapter II: Human AI Sovereignty Manifesto & Personal Status */}
+      <RevealSection>
       <section className="pdoom-hero">
         <div className="pdoom-hero-left">
           <span className="pdoom-kicker">
@@ -534,8 +540,10 @@ export function PdoomActionsView({
           </div>
         </div>
       </section>
+      </RevealSection>
 
       {/* Main Playbook Marketplace Board */}
+      <RevealSection>
       <section id="pdoom-actions-board" className="pdoom-board-section">
         <div className="pdoom-board-header">
           <div>
@@ -995,8 +1003,11 @@ export function PdoomActionsView({
           </div>
         </div>
       </section>
+      </RevealSection>
 
-      <TikTokShareStudio onNotify={onNotify} />
+      <RevealSection>
+        <TikTokShareStudio onNotify={onNotify} />
+      </RevealSection>
     </div>
   );
 }

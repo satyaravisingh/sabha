@@ -29,6 +29,7 @@ import { PdoomActionsView } from './components/PdoomActionsView';
 import { FutureCouncilView } from './components/FutureCouncilView';
 import { ConnectAgentsView } from './components/ConnectAgentsView';
 import { AntlokaLogo } from './components/AntlokaLogo';
+import { ConsciousThreshold } from './components/ConsciousThreshold';
 
 type Tab = 'pdoom' | 'future' | 'connect';
 
@@ -39,6 +40,7 @@ export function App() {
   });
 
   const [tab, setTab] = useState<Tab>(() => (initialCaseId ? 'future' : 'pdoom'));
+  const [voiceoverTrigger, setVoiceoverTrigger] = useState(0);
 
   const [pdoomSummary, setPdoomSummary] = useState<PdoomSummaryData | null>(null);
   const [futureCases, setFutureCases] = useState<FutureCaseItem[]>([]);
@@ -180,13 +182,37 @@ export function App() {
     (a) => a.sourceType === 'agent',
   );
 
+  const handleHearStory = useCallback(() => {
+    setVoiceoverTrigger((n) => n + 1);
+    document
+      .getElementById('antloka-story-film')
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, []);
+
+  const handleEnterSanctuary = useCallback(() => {
+    document
+      .getElementById('pdoom-actions-board')
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, []);
+
   return (
-    <div>
+    <div className="antloka-minimal-root">
+      {tab === 'pdoom' && (
+        <ConsciousThreshold
+          totalActionsLogged={pdoomSummary?.meter.totalCompletions ?? 0}
+          onHearStory={handleHearStory}
+          onEnterSanctuary={handleEnterSanctuary}
+        />
+      )}
+
       <header className="sabha-header">
         <div className="sabha-header-inner">
           <button
             className="brand-group"
-            onClick={() => setTab('pdoom')}
+            onClick={() => {
+              setTab('pdoom');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
             aria-label="Antloka — Human AI Sovereignty Home"
           >
             <AntlokaLogo size={34} className="brand-emblem" />
@@ -200,21 +226,32 @@ export function App() {
             <button
               id="nav-tab-pdoom"
               className={`nav-tab nav-tab-primary ${tab === 'pdoom' ? 'active' : ''}`}
-              onClick={() => setTab('pdoom')}
+              onClick={() => {
+                setTab('pdoom');
+                document
+                  .getElementById('pdoom-actions-board')
+                  ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }}
             >
               <ShieldCheck size={14} /> Playbooks
             </button>
             <button
               id="nav-tab-future"
               className={`nav-tab ${tab === 'future' ? 'active' : ''}`}
-              onClick={() => setTab('future')}
+              onClick={() => {
+                setTab('future');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
             >
               <Sparkles size={14} /> War Room
             </button>
             <button
               id="nav-tab-connect"
               className={`nav-tab ${tab === 'connect' ? 'active' : ''}`}
-              onClick={() => setTab('connect')}
+              onClick={() => {
+                setTab('connect');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
             >
               <GitBranch size={14} /> Plug In
             </button>
@@ -290,9 +327,16 @@ export function App() {
         {tab === 'pdoom' && (
           <PdoomActionsView
             data={pdoomSummary}
+            voiceoverTrigger={voiceoverTrigger}
             onUpdated={(next) => setPdoomSummary(next)}
-            onOpenFutureCouncil={() => setTab('future')}
-            onOpenConnect={() => setTab('connect')}
+            onOpenFutureCouncil={() => {
+              setTab('future');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onOpenConnect={() => {
+              setTab('connect');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
             onSteerAction={() => void recordSteerAction()}
             onNotify={notify}
           />

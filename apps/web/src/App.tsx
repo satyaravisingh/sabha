@@ -28,6 +28,7 @@ import type {
 import { PdoomActionsView } from './components/PdoomActionsView';
 import { FutureCouncilView } from './components/FutureCouncilView';
 import { ConnectAgentsView } from './components/ConnectAgentsView';
+import { AntlokaLogo } from './components/AntlokaLogo';
 
 type Tab = 'pdoom' | 'future' | 'connect';
 
@@ -186,9 +187,13 @@ export function App() {
           <button
             className="brand-group"
             onClick={() => setTab('pdoom')}
+            aria-label="Antloka — Human AI Sovereignty Home"
           >
-            <span className="brand-mark">Antloka</span>
-            <span className="brand-tagline">AI Sovereignty</span>
+            <AntlokaLogo size={34} className="brand-emblem" />
+            <span className="brand-wordmark">
+              <span className="brand-mark">Antloka</span>
+              <span className="brand-tagline">AI Sovereignty</span>
+            </span>
           </button>
 
           <nav className="main-nav main-nav-3" aria-label="Primary navigation">

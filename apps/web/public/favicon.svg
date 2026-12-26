@@ -1,8 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="16" fill="#F6F1E6" />
-  <circle cx="32" cy="32" r="21" fill="none" stroke="#C86D1F" stroke-width="3" />
-  <circle cx="32" cy="32" r="7" fill="#C86D1F" />
-  <circle cx="19" cy="23" r="3" fill="#3B7555" />
-  <circle cx="45" cy="23" r="3" fill="#3B7555" />
-  <circle cx="32" cy="48" r="3" fill="#B54A2C" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="8" y1="6" x2="56" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#134E4A" />
+      <stop offset="100%" stop-color="#092220" />
+    </linearGradient>
+    <linearGradient id="gold" x1="14" y1="10" x2="50" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE68A" />
+      <stop offset="52%" stop-color="#F5B942" />
+      <stop offset="100%" stop-color="#D97706" />
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#bg)" />
+  <rect x="4.5" y="4.5" width="55" height="55" rx="13.5" stroke="url(#gold)" stroke-opacity="0.45" stroke-width="1.25" />
+  <circle cx="32" cy="27.5" r="9.5" fill="#FEF3C7" fill-opacity="0.16" />
+  <path d="M22.5 14.5L26.2 20.5H37.8L41.5 14.5L36.2 17.4L32 11.4L27.8 17.4L22.5 14.5Z" fill="url(#gold)" />
+  <rect x="26.2" y="21.6" width="11.6" height="1.8" rx="0.9" fill="#FDE68A" />
+  <path d="M28 33.8C18.8 30.8 11.4 23.6 10.6 15.8C15.5 19.6 22 26 28.4 31.2Z" fill="url(#gold)" fill-opacity="0.92" />
+  <path d="M27.6 36.2C19.8 36 13.8 33.5 11.4 28.8C16.2 30.4 21.8 32.6 27.6 34.4Z" fill="url(#gold)" fill-opacity="0.72" />
+  <path d="M36 33.8C45.2 30.8 52.6 23.6 53.4 15.8C48.5 19.6 42 26 35.6 31.2Z" fill="url(#gold)" fill-opacity="0.92" />
+  <path d="M36.4 36.2C44.2 36 50.2 33.5 52.6 28.8C47.8 30.4 42.2 32.6 36.4 34.4Z" fill="url(#gold)" fill-opacity="0.72" />
+  <path d="M29.8 29.8C28.4 27.4 27.3 26.2 25.8 25.4M34.2 29.8C35.6 27.4 36.7 26.2 38.2 25.4" stroke="#FDE68A" stroke-width="1.6" stroke-linecap="round" />
+  <circle cx="32" cy="31.8" r="3.1" fill="#FEF3C7" />
+  <ellipse cx="32" cy="38.2" rx="3" ry="4" fill="url(#gold)" />
+  <path d="M32 43.2C35.5 43.2 37.8 46.4 36.9 50.3C36.1 53.5 34.1 55.6 32 56.7C29.9 55.6 27.9 53.5 27.1 50.3C26.2 46.4 28.5 43.2 32 43.2Z" fill="url(#gold)" />
+  <path d="M27.8 48.6H36.2M28.6 52.1H35.4" stroke="#0D2B27" stroke-width="1.5" stroke-linecap="round" />
 </svg>

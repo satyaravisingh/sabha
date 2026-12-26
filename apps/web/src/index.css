@@ -127,13 +127,33 @@ button {
 
 .brand-group {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 10px;
   background: none;
   border: none;
   padding: 0;
   text-align: left;
   flex-shrink: 0;
+  cursor: pointer;
+}
+
+.brand-emblem {
+  flex-shrink: 0;
+  display: block;
+  border-radius: 9px;
+  box-shadow: 0 2px 8px rgba(13, 43, 39, 0.18);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.brand-group:hover .brand-emblem {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(13, 43, 39, 0.24);
+}
+
+.brand-wordmark {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
 }
 
 .brand-mark {
@@ -141,6 +161,7 @@ button {
   font-size: 1.8rem;
   font-weight: 700;
   letter-spacing: -0.02em;
+  line-height: 1;
   color: var(--ink-primary);
 }
 

@@ -506,7 +506,7 @@ export const PDOOM_CATEGORY_LABELS: Record<PdoomCategory, string> = {
   creator: 'Creators & Influencers',
   builder: 'AI Builders',
   everyday: 'Everyday',
-  digital_hygiene: 'Truth & Safety',
+  digital_hygiene: 'Data Privacy & Defense',
   agency: 'Human Agency',
   community: 'Community',
 };

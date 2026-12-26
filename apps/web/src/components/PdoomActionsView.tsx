@@ -50,10 +50,10 @@ const ROLE_CHIPS = [
 ];
 
 const WORRY_CHIPS = [
+  'AI companies scraping or training on my personal data',
   'Foundation models killing my SaaS',
   'AI slop & algorithms erasing my audience',
-  'Runaway autonomous AI & losing human control',
-  'Deepfakes, voice scams & losing shared truth',
+  'Deepfakes, voice scams & losing human control',
 ];
 
 function getSovereigntyLevel(doneCount: number) {
@@ -600,7 +600,7 @@ export function PdoomActionsView({
                     <option value="saas_founder">SaaS Founders</option>
                     <option value="creator">Creators &amp; Influencers</option>
                     <option value="builder">AI Builders</option>
-                    <option value="digital_hygiene">Truth &amp; Safety</option>
+                    <option value="digital_hygiene">Data Privacy &amp; Defense</option>
                     <option value="agency">Human Agency</option>
                     <option value="community">Community</option>
                     <option value="everyday">Everyday</option>
@@ -689,7 +689,7 @@ export function PdoomActionsView({
               ['creator', 'Creators & Influencers'],
               ['builder', 'AI Builders'],
               ['quick', '2–5 Min Quick Wins'],
-              ['digital_hygiene', 'Truth & Safety'],
+              ['digital_hygiene', 'Data Privacy & Defense'],
               ['agency', 'Human Agency'],
               ['community', 'Community'],
             ] as Array<[FilterKey, string]>

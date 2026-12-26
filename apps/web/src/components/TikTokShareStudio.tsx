@@ -29,20 +29,20 @@ interface TikTokEpisode {
 const TIKTOK_EPISODES: TikTokEpisode[] = [
   {
     id: 'ep1-origin',
-    episodeLabel: 'EP 01 · ORIGIN STORY',
+    episodeLabel: 'EP 01 · NARRATED FILM',
     audience: 'Everyone',
-    duration: '0:36',
-    title: 'The Ant Queen Secret: Why AI Always Decentralizes',
-    hook: 'Every AI revolution begins like an ant colony—centralized giants rise first, then power buds back out to humans.',
-    videoUrl: '/media/antloka-story-tiktok.mp4',
-    downloadName: 'antloka-ep1-ant-queen-origin-9x16.mp4',
+    duration: '1:19',
+    title: 'How Ant Colonies Decentralize — And How We Become Queens & Kings',
+    hook: 'With studio voiceover: how ant colonies form around one queen, bud into sister colonies, and why every human becomes an Ant Queen or King in the AI age.',
+    videoUrl: '/media/antloka-story-tiktok.mp4?v=2',
+    downloadName: 'antloka-ep1-queens-and-kings-narrated-9x16.mp4',
     posterUrl: '/media/tiktok-poster-ep1.jpg',
     caption:
-      'Everyone is panicking about AI centralization. Nature already solved this 100 million years ago. Every empire starts with one tower—and ends decentralized back in human hands. Stop watching AI doom. Take the power back at antloka.com #aisovereignty #humanfirst #antloka #decentralizedai #futureofwork',
+      'Every ant colony begins in total centralization—one founding queen, one chamber. Just like Act One of AI today. Yet nature never lets one tower rule forever: colonies bud outward with winged queens and kings. In decentralized AI, every founder, creator, and builder becomes an Ant Queen or King. Take power back at antloka.com #aisovereignty #antcolony #humanfirst #antloka #decentralizedai',
     pinnedComment:
       'Pick 1 free 5-minute AI Sovereignty Playbook for founders, creators & everyday humans -> antloka.com',
     xPost:
-      'Every AI revolution starts the way an ant colony does: centralized towers first, then budding outward until human sovereignty returns.\n\nStop watching AI doom. Take the power back:\nhttps://antloka.com',
+      'How ant colonies form -> how they decentralize -> how we all become Ant Queens & Kings of our own AI swarms.\n\nStop watching AI doom. Take the power back:\nhttps://antloka.com',
   },
   {
     id: 'ep2-founders',

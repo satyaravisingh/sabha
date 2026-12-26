@@ -20,83 +20,66 @@ interface StoryBeat {
 }
 
 const STORY_ACTS = [
-  { label: 'I. Centralization', time: 0.1 },
-  { label: 'II. The Panic', time: 9.1 },
-  { label: 'III. Decentralization', time: 18.1 },
-  { label: 'IV. Human Sovereignty', time: 27.1 },
+  { label: 'I. Colony Birth', time: 0.1 },
+  { label: 'II. AI Towers', time: 12.16 },
+  { label: 'III. Budding', time: 26.8 },
+  { label: 'IV. AI Sovereignty', time: 43.59 },
+  { label: 'V. Queens & Kings', time: 56.13 },
 ];
 
 const STORY_BEATS: StoryBeat[] = [
   {
-    start: 0,
-    end: 4.5,
+    start: 0.0,
+    end: 12.26,
     actIndex: 0,
-    actLabel: 'ACT I · THE FIRST QUEEN',
-    headline: 'Every AI revolution begins the way an ant colony does.',
-    subline: 'A few centralized giants pull all the compute, models, and power into one tower.',
+    actLabel: 'ACT I · HOW ANT COLONIES FORM',
+    headline: 'Every ant colony begins in total centralization.',
+    subline: 'One founding queen carves a single chamber and pulls the nest around one center.',
     accent: 'amber',
   },
   {
-    start: 4.5,
-    end: 9.0,
-    actIndex: 0,
-    actLabel: 'ACT I · THE FIRST QUEEN',
-    headline: 'Centralized empires rise fast. Everyone calls it doom.',
-    subline: 'From the ground, it looks like one monolith will own the future forever.',
-    accent: 'amber',
-  },
-  {
-    start: 9.0,
-    end: 13.5,
+    start: 12.26,
+    end: 26.9,
     actIndex: 1,
-    actLabel: 'ACT II · THE PANIC',
-    headline: 'Founders panic. Creators freeze. Feeds drown in AI slop.',
-    subline: 'Asking the monolith if you will survive only makes humans feel smaller.',
+    actLabel: 'ACT II · THE FIRST WAVE OF AI',
+    headline: 'That is Act One of the AI revolution today.',
+    subline: 'A few giant towers pull compute and models to one center. Everyone calls it doom.',
     accent: 'rose',
   },
   {
-    start: 13.5,
-    end: 18.0,
-    actIndex: 1,
-    actLabel: 'ACT II · BENEATH THE SURFACE',
-    headline: 'Yet beneath the shadow, a million tunnels quietly awaken.',
-    subline: 'Open models, indie builders, and real human communities start branching outward.',
-    accent: 'emerald',
-  },
-  {
-    start: 18.0,
-    end: 22.5,
+    start: 26.9,
+    end: 43.69,
     actIndex: 2,
-    actLabel: 'ACT III · THE BUDDING',
-    headline: 'Nature never lets one Ant Queen rule the earth forever.',
-    subline: 'In every living supercolony, new queens lift off and bud outward across the hills.',
+    actLabel: 'ACT III · HOW COLONIES DECENTRALIZE',
+    headline: 'Nature never lets one tower rule forever.',
+    subline: 'Winged queens and kings lift off—budding outward into independent sister colonies.',
     accent: 'amber',
   },
   {
-    start: 22.5,
-    end: 27.0,
-    actIndex: 2,
-    actLabel: 'ACT III · DECENTRALIZATION',
-    headline: 'Models open. Tools scatter. Everything decentralizes.',
-    subline: 'What begins as one centralized tower always breaks back out to the edge.',
+    start: 43.69,
+    end: 56.23,
+    actIndex: 3,
+    actLabel: 'ACT IV · DECENTRALIZED AI SOVEREIGNTY',
+    headline: 'Models open. Tools shrink. Power flows to the edge.',
+    subline: 'Everything that centralized in Act One is decentralizing back into human hands.',
     accent: 'emerald',
   },
   {
-    start: 27.0,
-    end: 31.5,
-    actIndex: 3,
-    actLabel: 'ACT IV · HUMAN SOVEREIGNTY',
-    headline: 'In the end, power returns to human civilization.',
-    subline: 'Founders, creators, families, and builders holding the reins—with AI as our tool.',
+    start: 56.23,
+    end: 74.21,
+    actIndex: 4,
+    actLabel: 'ACT V · WE ARE ALL QUEENS & KINGS',
+    headline: 'Every human becomes an Ant Queen or King.',
+    subline: 'Leading your own AI swarm, owning your craft, and steering human civilization.',
     accent: 'emerald',
   },
   {
-    start: 31.5,
-    end: 37.0,
-    actIndex: 3,
+    start: 74.21,
+    end: 81.0,
+    actIndex: 4,
     actLabel: 'ANTLOKA · TAKE THE POWER BACK',
     headline: 'Stop watching AI doom. Take the power back.',
-    subline: 'Pick a real 5-minute Sovereignty Playbook below and join the human comeback.',
+    subline: 'Pick a real 5-minute Sovereignty Playbook below and claim your crown at Antloka.',
     accent: 'emerald',
   },
 ];
@@ -104,8 +87,9 @@ const STORY_BEATS: StoryBeat[] = [
 export function StoryFilmHero() {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState(36);
+  const [duration, setDuration] = useState(79.46);
   const [muted, setMuted] = useState(true);
+  const [hasUnmutedOnce, setHasUnmutedOnce] = useState(false);
   const [playing, setPlaying] = useState(true);
 
   const activeBeat =
@@ -126,47 +110,56 @@ export function StoryFilmHero() {
   function toggleMute() {
     const v = videoRef.current;
     if (!v) return;
-    v.muted = !v.muted;
-    setMuted(v.muted);
-    if (v.paused) {
-      void v.play();
-      setPlaying(true);
+    const nextMuted = !muted;
+    v.muted = nextMuted;
+    setMuted(nextMuted);
+    if (!nextMuted) {
+      // First time turning on voiceover: restart from Act I if already past the opening line
+      if (!hasUnmutedOnce && v.currentTime > 2.5) {
+        v.currentTime = 0;
+        setCurrentTime(0);
+      }
+      setHasUnmutedOnce(true);
+      if (v.paused) {
+        void v.play();
+        setPlaying(true);
+      }
     }
   }
 
-  function jumpToAct(seconds: number) {
+  function jumpToAct(time: number) {
     const v = videoRef.current;
     if (!v) return;
-    v.currentTime = seconds;
-    setCurrentTime(seconds);
+    v.currentTime = time;
+    setCurrentTime(time);
     if (v.paused) {
       void v.play();
       setPlaying(true);
     }
   }
 
-  const progressPct = Math.min(100, Math.max(0, (currentTime / Math.max(1, duration)) * 100));
+  const progressPct = Math.min(100, Math.max(0, (currentTime / (duration || 79.46)) * 100));
 
   return (
-    <section className="story-film-section" aria-label="The Antloka Origin Story">
+    <section className="story-film-hero" aria-label="The Antloka Origin Story">
       <div className="story-stage">
         <video
           ref={videoRef}
           className="story-video"
-          src="/media/antloka-story.mp4"
-          poster="/media/antloka-story-poster.jpg"
+          src="/media/antloka-story.mp4?v=2"
+          poster="/media/antloka-story-poster.jpg?v=2"
           autoPlay
-          muted
+          muted={muted}
           loop
           playsInline
           preload="metadata"
-          onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
           onLoadedMetadata={(e) => {
-            if (e.currentTarget.duration > 0) setDuration(e.currentTarget.duration);
+            const d = e.currentTarget.duration;
+            if (Number.isFinite(d) && d > 0) setDuration(d);
           }}
+          onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
           onPlay={() => setPlaying(true)}
           onPause={() => setPlaying(false)}
-          onClick={togglePlay}
         />
 
         {/* Subtle cinema vignette for legible typography on every screen */}
@@ -181,12 +174,12 @@ export function StoryFilmHero() {
           <div className="story-top-controls">
             <button
               type="button"
-              className="story-icon-btn"
+              className={`story-icon-btn ${muted ? 'story-voice-cta' : ''}`}
               onClick={toggleMute}
-              aria-label={muted ? 'Unmute ambient score' : 'Mute ambient score'}
+              aria-label={muted ? 'Listen with studio voiceover' : 'Mute voiceover'}
             >
               {muted ? <VolumeX size={14} /> : <Volume2 size={14} />}
-              <span>{muted ? 'Sound On' : 'Sound Playing'}</span>
+              <span>{muted ? 'Play Voiceover' : 'Voiceover On'}</span>
             </button>
             <button
               type="button"
@@ -223,7 +216,7 @@ export function StoryFilmHero() {
         </div>
       </div>
 
-      {/* Chapter Scrub + Shareable TikTok Download Bar */}
+      {/* Chapter Scrub + Shareable TikTok Studio Bar */}
       <div className="story-footer-bar">
         <div className="story-chapters" role="tablist" aria-label="Story chapters">
           {STORY_ACTS.map((act, idx) => (

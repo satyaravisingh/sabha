@@ -37,12 +37,20 @@ interface Props {
 
 const PRESET_STORIES = [
   {
-    label: 'Copywriter · 34',
-    roleOrStage: '34-year-old B2B Copywriter & Brand Writer',
+    label: 'SaaS Founder · $18k MRR',
+    roleOrStage: 'Indie SaaS Founder ($18k MRR B2B productivity app)',
     biggestFear:
-      'Clients ask why they should pay me when LLMs generate landing pages in 30 seconds. I feel like ten years of craft is vanishing.',
-    secretSpark: 'interviewing shy founders until they reveal the true story nobody else noticed',
-    displayAlias: 'Writer · 34',
+      'Every time OpenAI or Anthropic ships a new model update, people on X say SaaS like mine is dead. I built this for 3 years and feel terrified of getting wiped out overnight.',
+    secretSpark: 'talking directly to customers every week and building tiny workflow details big AI labs never notice',
+    displayAlias: 'Founder · SaaS',
+  },
+  {
+    label: 'TikTok / X Creator · 85K',
+    roleOrStage: 'Social Media Creator & Tech Educator (85K followers)',
+    biggestFear:
+      'AI-generated faceless accounts and synthetic videos are flooding my niche and eating reach. I worry human creators are being replaced by infinite AI slop.',
+    secretSpark: 'telling raw, honest human stories on camera that make viewers feel seen and energized',
+    displayAlias: 'Creator · 85K',
   },
   {
     label: 'CS Student · 21',
@@ -59,14 +67,6 @@ const PRESET_STORIES = [
       'Bookkeeping and tax automation gets smarter every month and I wake up at 3am worried I am too old to start over.',
     secretSpark: 'calming down stressed business owners and making money feel understandable',
     displayAlias: 'Parent · 41',
-  },
-  {
-    label: 'Illustrator · 29',
-    roleOrStage: '29-year-old Digital Illustrator & Artist',
-    biggestFear:
-      'Image generators flood the internet in seconds and freelance inquiries dropped. It feels heartbreaking, like human art no longer matters.',
-    secretSpark: 'drawing cozy storybook worlds full of tiny personal memories',
-    displayAlias: 'Artist · 29',
   },
 ];
 

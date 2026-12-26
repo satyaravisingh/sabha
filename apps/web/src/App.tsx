@@ -188,7 +188,7 @@ export function App() {
             onClick={() => setTab('pdoom')}
           >
             <span className="brand-mark">Antloka</span>
-            <span className="brand-tagline">Lower P(doom)</span>
+            <span className="brand-tagline">AI Sovereignty</span>
           </button>
 
           <nav className="main-nav main-nav-3" aria-label="Primary navigation">
@@ -197,21 +197,21 @@ export function App() {
               className={`nav-tab nav-tab-primary ${tab === 'pdoom' ? 'active' : ''}`}
               onClick={() => setTab('pdoom')}
             >
-              <ShieldCheck size={14} /> Lower P(doom)
+              <ShieldCheck size={14} /> Playbooks
             </button>
             <button
               id="nav-tab-future"
               className={`nav-tab ${tab === 'future' ? 'active' : ''}`}
               onClick={() => setTab('future')}
             >
-              <Sparkles size={14} /> My Future
+              <Sparkles size={14} /> War Room
             </button>
             <button
               id="nav-tab-connect"
               className={`nav-tab ${tab === 'connect' ? 'active' : ''}`}
               onClick={() => setTab('connect')}
             >
-              <GitBranch size={14} /> Connect Agents
+              <GitBranch size={14} /> Plug In
             </button>
           </nav>
 

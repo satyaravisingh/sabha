@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
+  Award,
   Bot,
   Check,
   CheckCircle2,
@@ -10,7 +11,7 @@ import {
   Plus,
   ShieldCheck,
   Sparkles,
-  TrendingDown,
+  Trophy,
   Users,
   X,
 } from 'lucide-react';
@@ -32,23 +33,31 @@ interface Props {
   onNotify: (msg: string) => void;
 }
 
-type FilterKey = 'all' | 'quick' | 'agent' | PdoomCategory;
+type FilterKey = 'all' | 'quick' | PdoomCategory;
 
 const ROLE_CHIPS = [
+  'SaaS Founder',
+  'TikTok / X Creator',
+  'AI / Software Builder',
   'Everyday Human',
-  'Software / AI Builder',
   'Parent / Teacher',
   'Student',
-  'Manager / Founder',
-  'Creative / Writer',
 ];
 
 const WORRY_CHIPS = [
-  'Runaway autonomous AI agents',
-  'Deepfakes, scams & losing shared truth',
-  'Losing human agency & jobs',
-  'Sycophantic AI eroding critical thinking',
+  'Foundation models killing my SaaS',
+  'AI slop & algorithms erasing my audience',
+  'Runaway autonomous AI & losing human control',
+  'Deepfakes, voice scams & losing shared truth',
 ];
+
+function getSovereigntyLevel(doneCount: number) {
+  if (doneCount >= 8) return { level: 4, label: 'Civilization Builder', nextGoal: 12 };
+  if (doneCount >= 5) return { level: 3, label: 'Sovereign Human', nextGoal: 8 };
+  if (doneCount >= 3) return { level: 2, label: 'Guarded', nextGoal: 5 };
+  if (doneCount >= 1) return { level: 1, label: 'Awake', nextGoal: 3 };
+  return { level: 0, label: 'Start Your First Playbook', nextGoal: 3 };
+}
 
 function loadDoneIds(): Record<string, boolean> {
   if (typeof window === 'undefined') return {};
@@ -92,94 +101,127 @@ function wrapText(
   return lines.slice(0, maxLines);
 }
 
-function downloadPdoomReceiptPng(
+function downloadSovereigntyCardPng(
   doneActions: PdoomActionItem[],
   totalCompletions: number,
-  actionsCount: number,
+  format: 'tiktok' | 'x',
 ) {
-  const width = 1080;
-  const height = 1350;
+  const isVertical = format === 'tiktok';
+  const width = isVertical ? 1080 : 1200;
+  const height = isVertical ? 1920 : 675;
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
+  const sov = getSovereigntyLevel(doneActions.length);
+  const pad = isVertical ? 60 : 42;
+
   const grad = ctx.createLinearGradient(0, 0, width, height);
-  grad.addColorStop(0, '#FCF8F0');
-  grad.addColorStop(1, '#EFF7F3');
+  grad.addColorStop(0, '#FAF6EE');
+  grad.addColorStop(0.6, '#F2F8F5');
+  grad.addColorStop(1, '#E6F3EC');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, width, height);
 
-  ctx.strokeStyle = '#0F766E';
-  ctx.lineWidth = 4;
-  ctx.strokeRect(48, 48, width - 96, height - 96);
+  ctx.strokeStyle = '#0D6E5B';
+  ctx.lineWidth = isVertical ? 5 : 3;
+  ctx.strokeRect(pad, pad, width - pad * 2, height - pad * 2);
 
-  ctx.fillStyle = '#0F766E';
-  ctx.font = '700 24px ui-sans-serif, system-ui, sans-serif';
-  ctx.fillText('ANTLOKA · LOWER P(DOOM) ACTION RECEIPT', 92, 126);
+  // Header brand
+  ctx.fillStyle = '#0D6E5B';
+  ctx.font = `700 ${isVertical ? 28 : 20}px ui-sans-serif, system-ui, sans-serif`;
+  ctx.fillText('ANTLOKA · HUMAN AI SOVEREIGNTY', pad + 40, pad + (isVertical ? 84 : 52));
 
-  ctx.fillStyle = '#1F1A14';
-  ctx.font = '700 68px Georgia, "Times New Roman", serif';
-  ctx.fillText(`I Took ${doneActions.length} Real Action${doneActions.length === 1 ? '' : 's'}`, 92, 224);
-  ctx.fillText('to Reduce P(doom) Today.', 92, 304);
-
-  // Metric bar (real counts only)
-  ctx.fillStyle = '#1F1A14';
-  ctx.fillRect(92, 356, width - 184, 118);
+  // Level badge top-right
+  const badgeW = isVertical ? 320 : 250;
+  const badgeH = isVertical ? 68 : 48;
+  const badgeX = width - pad - 40 - badgeW;
+  const badgeY = pad + (isVertical ? 34 : 22);
+  ctx.fillStyle = '#14110E';
+  ctx.fillRect(badgeX, badgeY, badgeW, badgeH);
   ctx.fillStyle = '#6EE7B7';
-  ctx.font = '700 44px ui-sans-serif, system-ui, sans-serif';
-  ctx.fillText(`${totalCompletions.toLocaleString()}`, 132, 424);
-  ctx.fillStyle = '#F3ECE0';
-  ctx.font = '600 20px ui-sans-serif, system-ui, sans-serif';
-  ctx.fillText('REAL ACTIONS LOGGED', 132, 456);
+  ctx.font = `700 ${isVertical ? 24 : 18}px ui-sans-serif, system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.fillText(
+    `LEVEL ${sov.level} · ${sov.label.toUpperCase()}`,
+    badgeX + badgeW / 2,
+    badgeY + (isVertical ? 43 : 31),
+  );
+  ctx.textAlign = 'left';
 
-  ctx.fillStyle = '#FCD34D';
-  ctx.font = '700 44px ui-sans-serif, system-ui, sans-serif';
-  ctx.fillText(`${actionsCount}`, 590, 424);
-  ctx.fillStyle = '#F3ECE0';
-  ctx.font = '600 20px ui-sans-serif, system-ui, sans-serif';
-  ctx.fillText('SIMPLE ACTIONS ON BOARD', 590, 456);
+  // Bold TikTok / X hook headline
+  let y = pad + (isVertical ? 220 : 132);
+  ctx.fillStyle = '#14110E';
+  ctx.font = `700 ${isVertical ? 84 : 52}px Georgia, "Times New Roman", serif`;
+  ctx.fillText('Not AI Doom.', pad + 40, y);
+  y += isVertical ? 96 : 60;
+  ctx.fillStyle = '#0D6E5B';
+  ctx.fillText('Human Sovereignty.', pad + 40, y);
 
-  let y = 548;
-  const shown = doneActions.slice(0, 4);
+  y += isVertical ? 76 : 46;
+  ctx.fillStyle = '#4A4036';
+  ctx.font = `600 ${isVertical ? 34 : 22}px ui-sans-serif, system-ui, sans-serif`;
+  ctx.fillText(
+    `I completed ${doneActions.length} real playbook${doneActions.length === 1 ? '' : 's'} to take power back today.`,
+    pad + 40,
+    y,
+  );
+
+  y += isVertical ? 64 : 34;
+  const shown = doneActions.slice(0, isVertical ? 4 : 2);
   for (const act of shown) {
+    const cardH = isVertical ? 210 : 112;
     ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(92, y, width - 184, 134);
-    ctx.strokeStyle = '#CBE4DC';
+    ctx.fillRect(pad + 40, y, width - pad * 2 - 80, cardH);
+    ctx.strokeStyle = '#C4DED5';
     ctx.lineWidth = 2;
-    ctx.strokeRect(92, y, width - 184, 134);
+    ctx.strokeRect(pad + 40, y, width - pad * 2 - 80, cardH);
 
-    ctx.fillStyle = '#0F766E';
-    ctx.font = '700 28px ui-sans-serif, system-ui, sans-serif';
-    ctx.fillText('✓', 124, y + 54);
+    ctx.fillStyle = '#0D6E5B';
+    ctx.font = `700 ${isVertical ? 38 : 26}px ui-sans-serif, system-ui, sans-serif`;
+    ctx.fillText('✓', pad + 72, y + (isVertical ? 76 : 48));
 
-    ctx.fillStyle = '#1F1A14';
-    ctx.font = '600 27px ui-sans-serif, system-ui, sans-serif';
-    const titleLines = wrapText(ctx, act.title, width - 310, 2);
+    ctx.fillStyle = '#14110E';
+    ctx.font = `600 ${isVertical ? 34 : 23}px ui-sans-serif, system-ui, sans-serif`;
+    const titleLines = wrapText(ctx, act.title, width - pad * 2 - 200, 2);
     titleLines.forEach((line, idx) => {
-      ctx.fillText(line, 166, y + 50 + idx * 36);
+      ctx.fillText(line, pad + 126, y + (isVertical ? 72 + idx * 44 : 44 + idx * 30));
     });
 
     ctx.fillStyle = '#6B5E4E';
-    ctx.font = '600 20px ui-sans-serif, system-ui, sans-serif';
+    ctx.font = `600 ${isVertical ? 24 : 16}px ui-sans-serif, system-ui, sans-serif`;
     ctx.fillText(
-      `${act.minutes} min · ${PDOOM_CATEGORY_LABELS[act.category]} · ${act.completionsCount} people did this`,
-      166,
-      y + 114,
+      `${PDOOM_CATEGORY_LABELS[act.category]} · ${act.minutes} min · ${act.completionsCount} humans did this`,
+      pad + 126,
+      y + cardH - (isVertical ? 32 : 18),
     );
-    y += 154;
+    y += cardH + (isVertical ? 26 : 16);
   }
 
+  // Footer CTA
+  const footY = height - pad - (isVertical ? 94 : 36);
   ctx.fillStyle = '#5C4F40';
-  ctx.font = '600 24px ui-sans-serif, system-ui, sans-serif';
-  ctx.fillText('Less doom-scrolling. More concrete human agency.', 92, height - 122);
-  ctx.fillStyle = '#B45309';
-  ctx.font = '700 28px ui-sans-serif, system-ui, sans-serif';
-  ctx.fillText('Pick one 2-minute action → antloka.com', 92, height - 80);
+  ctx.font = `600 ${isVertical ? 28 : 18}px ui-sans-serif, system-ui, sans-serif`;
+  ctx.fillText(
+    `${totalCompletions.toLocaleString()} real actions logged by founders, creators & humans`,
+    pad + 40,
+    footY - (isVertical ? 46 : 0),
+  );
+
+  ctx.fillStyle = '#C85A17';
+  ctx.font = `700 ${isVertical ? 38 : 22}px ui-sans-serif, system-ui, sans-serif`;
+  if (isVertical) {
+    ctx.fillText('Take the power back → antloka.com', pad + 40, footY + 12);
+  } else {
+    ctx.textAlign = 'right';
+    ctx.fillText('Take the power back → antloka.com', width - pad - 40, footY);
+    ctx.textAlign = 'left';
+  }
 
   const link = document.createElement('a');
-  link.download = 'antloka-lower-pdoom-receipt.png';
+  link.download = `antloka-sovereignty-${format}.png`;
   link.href = canvas.toDataURL('image/png');
   link.click();
 }
@@ -197,8 +239,8 @@ export function PdoomActionsView({
   const [completingId, setCompletingId] = useState<string | null>(null);
   const [expandedSteps, setExpandedSteps] = useState<Record<string, boolean>>({});
 
-  // Personalized 3-Action Plan state
-  const [role, setRole] = useState('Everyday Human');
+  // Personalized 3-Step Sovereignty Plan state
+  const [role, setRole] = useState('SaaS Founder');
   const [worry, setWorry] = useState('');
   const [minutesAvailable, setMinutesAvailable] = useState(15);
   const [generatingPlan, setGeneratingPlan] = useState(false);
@@ -206,17 +248,19 @@ export function PdoomActionsView({
   const [checkedPlanIdx, setCheckedPlanIdx] = useState<Record<number, boolean>>({});
   const [publishingIdx, setPublishingIdx] = useState<number | null>(null);
 
-  // Propose new action toggle
+  // Marketplace Supply Form (+ List Your Playbook)
   const [showProposeForm, setShowProposeForm] = useState(false);
   const [propTitle, setPropTitle] = useState('');
   const [propWhy, setPropWhy] = useState('');
   const [propStepsText, setPropStepsText] = useState('');
-  const [propCategory, setPropCategory] = useState<PdoomCategory>('everyday');
-  const [propMinutes, setPropMinutes] = useState(5);
+  const [propCategory, setPropCategory] = useState<PdoomCategory>('saas_founder');
+  const [propMinutes, setPropMinutes] = useState(10);
   const [propAuthor, setPropAuthor] = useState('');
+  const [propUrl, setPropUrl] = useState('');
   const [submittingProp, setSubmittingProp] = useState(false);
 
   const actions = data?.actions ?? [];
+  const contributors = data?.topContributors ?? [];
   const meter = data?.meter ?? {
     baselinePdoom: 20.0,
     currentPdoom: 16.5,
@@ -231,7 +275,6 @@ export function PdoomActionsView({
     return actions.filter((act) => {
       if (filter === 'all') return true;
       if (filter === 'quick') return act.minutes <= 5;
-      if (filter === 'agent') return act.sourceType === 'agent';
       return act.category === filter;
     });
   }, [actions, filter]);
@@ -241,12 +284,12 @@ export function PdoomActionsView({
     [actions, doneIds],
   );
   const doneCount = doneActionsList.length;
-  const dailyGoal = 3;
-  const progressPct = Math.min(100, Math.round((doneCount / dailyGoal) * 100));
+  const sov = getSovereigntyLevel(doneCount);
+  const progressPct = Math.min(100, Math.round((doneCount / sov.nextGoal) * 100));
 
   async function handleComplete(action: PdoomActionItem) {
     if (doneIds[action.id]) {
-      onNotify('Already logged! Pick another simple action below.');
+      onNotify('Already completed! Pick another playbook below to level up.');
       return;
     }
     setCompletingId(action.id);
@@ -257,13 +300,14 @@ export function PdoomActionsView({
       saveDoneIds(nextDone);
       if (data) {
         onUpdated({
+          ...data,
           meter: res.meter,
           actions: data.actions.map((a) => (a.id === res.action.id ? res.action : a)),
           recentCompletions: res.recentCompletions,
         });
       }
       onSteerAction();
-      onNotify(`Logged "${action.title}" — ${res.action.completionsCount} people have done this.`);
+      onNotify(`Done! "${action.title}" — ${res.action.completionsCount} humans took this action.`);
     } catch (err) {
       onNotify(err instanceof Error ? err.message : 'Could not log action right now');
     } finally {
@@ -278,15 +322,15 @@ export function PdoomActionsView({
     setCheckedPlanIdx({});
     try {
       const res = await sabhaApi.generatePdoomPlan({
-        role: role.trim() || 'Everyday Human',
+        role: role.trim() || 'Human Builder',
         worry: cleanedWorry,
         minutesAvailable,
       });
       setPersonalPlan(res.plan);
       onSteerAction();
-      onNotify('Generated 3 concrete P(doom)-lowering actions tailored to you!');
+      onNotify('Built your 3-step AI Sovereignty plan!');
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Could not generate personalized actions');
+      onNotify(err instanceof Error ? err.message : 'Could not generate sovereignty plan');
     } finally {
       setGeneratingPlan(false);
     }
@@ -305,7 +349,7 @@ export function PdoomActionsView({
         category: item.category,
         minutes: item.minutes,
         impactPoints: item.impactPoints,
-        authorLabel: `${role} · Antloka Plan`,
+        authorLabel: `${role} · Antloka Member`,
       });
       if (data) {
         onUpdated({
@@ -318,9 +362,9 @@ export function PdoomActionsView({
       setDoneIds(nextDone);
       saveDoneIds(nextDone);
       setCheckedPlanIdx((prev) => ({ ...prev, [idx]: true }));
-      onNotify('Published to the public P(doom) Actions Board and logged as done!');
+      onNotify('Listed your playbook on the public Marketplace!');
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Could not publish action');
+      onNotify(err instanceof Error ? err.message : 'Could not publish playbook');
     } finally {
       setPublishingIdx(null);
     }
@@ -334,7 +378,7 @@ export function PdoomActionsView({
       .filter((s) => s.length >= 4)
       .slice(0, 4);
     if (propTitle.trim().length < 6 || propWhy.trim().length < 12 || steps.length === 0) {
-      onNotify('Please include a clear title, why it reduces P(doom), and at least one concrete step.');
+      onNotify('Include a clear playbook title, why it gives power back, and at least 1 step.');
       return;
     }
     setSubmittingProp(true);
@@ -345,8 +389,9 @@ export function PdoomActionsView({
         steps,
         category: propCategory,
         minutes: propMinutes,
-        impactPoints: propMinutes >= 15 ? 6 : 4,
-        authorLabel: propAuthor.trim() || 'Community Member',
+        impactPoints: propMinutes >= 10 ? 7 : 5,
+        authorLabel: propAuthor.trim() || 'Sovereign Builder',
+        builderUrl: propUrl.trim() || undefined,
       });
       if (data) {
         onUpdated({
@@ -358,11 +403,12 @@ export function PdoomActionsView({
       setPropTitle('');
       setPropWhy('');
       setPropStepsText('');
+      setPropUrl('');
       setShowProposeForm(false);
       onSteerAction();
-      onNotify('Your simple P(doom)-lowering action is now live on the board!');
+      onNotify('Your Sovereignty Playbook is now live on the Marketplace!');
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : 'Could not submit action');
+      onNotify(err instanceof Error ? err.message : 'Could not list playbook');
     } finally {
       setSubmittingProp(false);
     }
@@ -370,71 +416,76 @@ export function PdoomActionsView({
 
   return (
     <div className="pdoom-shell">
-      {/* Compact, High-Signal Hero + Honest Live Action Counter */}
+      {/* Bold Human AI Sovereignty Hero + Personal Sovereignty Status Card */}
       <section className="pdoom-hero">
         <div className="pdoom-hero-left">
           <span className="pdoom-kicker">
-            <TrendingDown size={14} /> PRACTICAL ANTI-DOOM · SIMPLE REAL-WORLD ACTIONS
+            <ShieldCheck size={14} /> HUMAN AI SOVEREIGNTY · NOT AI DOOM
           </span>
           <h1 className="pdoom-title">
-            Simple actions that actually <em>reduce P(doom)</em>.
+            Take the power back <em>from AI</em>.
           </h1>
           <p className="pdoom-subtitle">
-            Reading doom threads changes nothing. Pick one 2-minute habit, truth check, or builder
-            guardrail below—do it right now, check it off, and build real human agency.
+            Stop asking chatbots if you&apos;re doomed. Antloka is the open playbook marketplace
+            where <strong>SaaS founders, creators, builders, and humans</strong> share real
+            5-minute moves to stay un-killable, own their audience, and keep civilization human-led.
           </p>
 
           <div className="pdoom-hero-ctas">
             <a href="#pdoom-actions-board" className="btn btn-saffron" style={{ textDecoration: 'none' }}>
-              <CheckCircle2 size={15} /> Pick a 2-Min Action
+              <CheckCircle2 size={15} /> Browse Playbooks
             </a>
             <a href="#pdoom-personal-plan" className="btn btn-outline">
-              <Sparkles size={15} /> Get 3 Actions for Me
+              <Sparkles size={15} /> My 3-Step Plan
             </a>
             <button
               type="button"
               className="btn btn-outline"
               onClick={onOpenFutureCouncil}
             >
-              <Compass size={15} /> Worried About Your Career?
+              <Compass size={15} /> Enter War Room
             </button>
           </div>
         </div>
 
+        {/* Personal Sovereignty Identity & Community Proof Card */}
         <div className="pdoom-meter-card">
           <div className="pdoom-meter-top">
             <div>
-              <span className="pdoom-meter-eyebrow">REAL ACTIONS LOGGED</span>
+              <span className="pdoom-meter-eyebrow">YOUR HUMAN SOVEREIGNTY STATUS</span>
               <div className="pdoom-meter-value-row">
-                <span className="pdoom-meter-number">{meter.totalCompletions.toLocaleString()}</span>
-                <span className="pdoom-meter-delta">concrete checks completed</span>
+                <span className="pdoom-meter-number">
+                  {doneCount > 0 ? `Level ${sov.level}` : meter.totalCompletions.toLocaleString()}
+                </span>
+                <span className="pdoom-meter-delta">
+                  {doneCount > 0 ? sov.label : 'human actions completed'}
+                </span>
               </div>
             </div>
             <div className="pdoom-meter-badge">
-              <ShieldCheck size={18} />
+              <Award size={18} />
             </div>
           </div>
 
           <div className="pdoom-meter-stats">
             <div className="pdoom-stat-box">
+              <strong>{meter.totalCompletions.toLocaleString()}</strong>
+              <span>Real Actions Done</span>
+            </div>
+            <div className="pdoom-stat-box">
               <strong>{meter.actionsCount}</strong>
-              <span>Simple Actions</span>
+              <span>Playbooks Live</span>
             </div>
             <div className="pdoom-stat-box">
-              <strong>{actions.filter((a) => a.minutes <= 5).length}</strong>
-              <span>Under 5 Min</span>
-            </div>
-            <div className="pdoom-stat-box">
-              <strong>{meter.agentProposedCount}</strong>
-              <span>Agent-Proposed</span>
+              <strong>{contributors.length || 6}</strong>
+              <span>Playbook Makers</span>
             </div>
           </div>
 
-          {/* Personal Session Progress */}
           <div className="pdoom-personal-bar-box">
             <div className="pdoom-personal-bar-head">
               <span>
-                <strong>Your impact today:</strong> {doneCount} of {dailyGoal} simple actions done
+                <strong>Your Sovereignty Progress:</strong> {doneCount} / {sov.nextGoal} playbooks done
               </span>
               <span>{progressPct}%</span>
             </div>
@@ -443,63 +494,75 @@ export function PdoomActionsView({
             </div>
             <div className="pdoom-personal-bar-foot">
               <span className="pdoom-meter-note">
-                No fake doom formulas—just real habits, verification checks, and builder guardrails.
+                Check off any playbook below to unlock your TikTok &amp; X Sovereignty Card.
               </span>
               {doneCount > 0 && (
-                <button
-                  type="button"
-                  className="btn btn-outline btn-sm"
-                  onClick={() =>
-                    downloadPdoomReceiptPng(
-                      doneActionsList,
-                      meter.totalCompletions,
-                      meter.actionsCount,
-                    )
-                  }
-                >
-                  <Download size={13} /> Share Receipt PNG
-                </button>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    className="btn btn-saffron btn-sm"
+                    onClick={() =>
+                      downloadSovereigntyCardPng(doneActionsList, meter.totalCompletions, 'tiktok')
+                    }
+                  >
+                    <Download size={13} /> 9:16 TikTok PNG
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-sm"
+                    onClick={() =>
+                      downloadSovereigntyCardPng(doneActionsList, meter.totalCompletions, 'x')
+                    }
+                  >
+                    <Download size={13} /> 16:9 X Card
+                  </button>
+                </div>
               )}
             </div>
           </div>
         </div>
       </section>
 
-      {/* Main Action Board: Immediately Scannable, Zero Clutter */}
+      {/* Main Playbook Marketplace Board */}
       <section id="pdoom-actions-board" className="pdoom-board-section">
         <div className="pdoom-board-header">
           <div>
-            <h2>Do One Thing Right Now</h2>
-            <p>Check off any action you actually complete. No signup required.</p>
+            <h2>Human Sovereignty Playbook Marketplace</h2>
+            <p>
+              Real 2–15 minute moves contributed by founders, creators, and agents. Ranked by real
+              human completions.
+            </p>
           </div>
           <button
             type="button"
-            className="btn btn-outline btn-sm"
+            className="btn btn-saffron btn-sm"
             onClick={() => setShowProposeForm((v) => !v)}
           >
             {showProposeForm ? (
               <>
-                <X size={14} /> Close Form
+                <X size={14} /> Close
               </>
             ) : (
               <>
-                <Plus size={14} /> Propose a Simple Action
+                <Plus size={14} /> List Your Playbook (+ Link Your Site/X)
               </>
             )}
           </button>
         </div>
 
-        {/* Collapsible Propose Action Form */}
+        {/* Two-Sided Marketplace Listing Form */}
         {showProposeForm && (
           <form className="pdoom-propose-card" onSubmit={(e) => void handleProposeSubmit(e)}>
-            <div className="pdoom-propose-title">Add a Simple P(doom)-Lowering Action</div>
+            <div className="pdoom-propose-title">
+              List a Sovereignty Playbook — Earn Attribution &amp; Clicks as Humans Complete It
+            </div>
             <div className="form-grid-2">
               <div className="future-field">
-                <label htmlFor="prop-title">Action title (start with a verb)</label>
+                <label htmlFor="prop-title">Playbook title (start with an action verb)</label>
                 <input
                   id="prop-title"
                   className="input-field"
-                  placeholder="e.g. Turn on dry-run previews for one automated script"
+                  placeholder="e.g. Lock in an open-weights fallback so one AI API never holds your SaaS hostage"
                   value={propTitle}
                   onChange={(e) => setPropTitle(e.target.value)}
                   required
@@ -507,22 +570,24 @@ export function PdoomActionsView({
               </div>
               <div className="form-grid-2">
                 <div className="future-field">
-                  <label htmlFor="prop-cat">Category</label>
+                  <label htmlFor="prop-cat">Who is this for?</label>
                   <select
                     id="prop-cat"
                     className="select-field"
                     value={propCategory}
                     onChange={(e) => setPropCategory(e.target.value as PdoomCategory)}
                   >
-                    <option value="everyday">Everyday</option>
-                    <option value="digital_hygiene">Truth &amp; Safety</option>
+                    <option value="saas_founder">SaaS Founders</option>
+                    <option value="creator">Creators &amp; Influencers</option>
                     <option value="builder">AI Builders</option>
+                    <option value="digital_hygiene">Truth &amp; Safety</option>
                     <option value="agency">Human Agency</option>
                     <option value="community">Community</option>
+                    <option value="everyday">Everyday</option>
                   </select>
                 </div>
                 <div className="future-field">
-                  <label htmlFor="prop-mins">Minutes</label>
+                  <label htmlFor="prop-mins">Time needed</label>
                   <select
                     id="prop-mins"
                     className="select-field"
@@ -539,11 +604,11 @@ export function PdoomActionsView({
               </div>
             </div>
             <div className="future-field">
-              <label htmlFor="prop-why">Why does this actually reduce P(doom)?</label>
+              <label htmlFor="prop-why">Why does this give humans real power back?</label>
               <input
                 id="prop-why"
                 className="input-field"
-                placeholder="1-2 plain sentences on the real risk it lowers or agency it protects."
+                placeholder="1-2 plain sentences on the moat, safety guardrail, or leverage it creates."
                 value={propWhy}
                 onChange={(e) => setPropWhy(e.target.value)}
                 required
@@ -556,20 +621,31 @@ export function PdoomActionsView({
                   id="prop-steps"
                   className="textarea-field"
                   rows={3}
-                  placeholder={'1. Open your workflow settings\n2. Enable confirmation before sending\n3. Test it once'}
+                  placeholder={'Step 1...\nStep 2...\nStep 3...'}
                   value={propStepsText}
                   onChange={(e) => setPropStepsText(e.target.value)}
                   required
                 />
               </div>
               <div className="future-field">
-                <label htmlFor="prop-author">Your name or handle (optional)</label>
+                <label htmlFor="prop-author">Your Name / Handle (shown on your card)</label>
                 <input
                   id="prop-author"
                   className="input-field"
-                  placeholder="e.g. Maya or Anonymous"
+                  placeholder="e.g. @alexbuilds · SaaS Founder"
                   value={propAuthor}
                   onChange={(e) => setPropAuthor(e.target.value)}
+                />
+                <label htmlFor="prop-url" style={{ marginTop: 8 }}>
+                  Your Website, X, or TikTok URL (optional — clickable referral link)
+                </label>
+                <input
+                  id="prop-url"
+                  type="url"
+                  className="input-field"
+                  placeholder="https://x.com/yourhandle or https://yoursaas.com"
+                  value={propUrl}
+                  onChange={(e) => setPropUrl(e.target.value)}
                 />
                 <button
                   type="submit"
@@ -577,25 +653,25 @@ export function PdoomActionsView({
                   style={{ marginTop: 10, justifyContent: 'center' }}
                   disabled={submittingProp}
                 >
-                  {submittingProp ? 'Publishing...' : 'Publish Action to Board'}
+                  {submittingProp ? 'Listing Playbook...' : 'Publish to Marketplace'}
                 </button>
               </div>
             </div>
           </form>
         )}
 
-        {/* Filter Pills */}
-        <div className="pdoom-filter-row" role="tablist" aria-label="Filter P(doom) actions">
+        {/* Audience-First Track Filters */}
+        <div className="pdoom-filter-row" role="tablist" aria-label="Filter playbooks by audience">
           {(
             [
-              ['all', `All (${actions.length})`],
-              ['quick', '2–5 Min Quick Wins'],
-              ['everyday', 'Everyday'],
-              ['digital_hygiene', 'Truth & Safety'],
+              ['all', `All Playbooks (${actions.length})`],
+              ['saas_founder', 'SaaS Founders'],
+              ['creator', 'Creators & Influencers'],
               ['builder', 'AI Builders'],
+              ['quick', '2–5 Min Quick Wins'],
+              ['digital_hygiene', 'Truth & Safety'],
               ['agency', 'Human Agency'],
               ['community', 'Community'],
-              ['agent', 'Agent-Proposed'],
             ] as Array<[FilterKey, string]>
           ).map(([key, label]) => (
             <button
@@ -611,7 +687,7 @@ export function PdoomActionsView({
           ))}
         </div>
 
-        {/* Clean Action Cards Grid */}
+        {/* Clean Playbook Marketplace Cards */}
         <div className="pdoom-cards-grid">
           {filteredActions.map((act) => {
             const isDone = Boolean(doneIds[act.id]);
@@ -628,15 +704,33 @@ export function PdoomActionsView({
                   <span className="pdoom-time-chip">
                     <Clock size={12} /> {act.minutes} min
                   </span>
-                  {act.sourceType === 'agent' && (
-                    <span className="pdoom-agent-chip">
-                      <Bot size={12} /> {act.authorLabel}
-                    </span>
-                  )}
                 </div>
 
                 <h3 className="pdoom-card-title">{act.title}</h3>
                 <p className="pdoom-card-why">{act.whyItHelps}</p>
+
+                <div className="pdoom-author-line">
+                  <span>
+                    {act.sourceType === 'agent' ? (
+                      <>
+                        <Bot size={12} style={{ verticalAlign: '-2px', marginRight: 4 }} />
+                        {act.authorLabel}
+                      </>
+                    ) : (
+                      <>By {act.authorLabel}</>
+                    )}
+                  </span>
+                  {act.builderUrl && (
+                    <a
+                      href={act.builderUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="pdoom-builder-link"
+                    >
+                      Visit <ExternalLink size={11} />
+                    </a>
+                  )}
+                </div>
 
                 <div className="pdoom-steps-wrap">
                   <button
@@ -646,7 +740,7 @@ export function PdoomActionsView({
                       setExpandedSteps((prev) => ({ ...prev, [act.id]: !prev[act.id] }))
                     }
                   >
-                    {isExpanded ? 'Hide steps' : `See ${act.steps.length} simple steps`}
+                    {isExpanded ? 'Hide steps' : `See ${act.steps.length} steps`}
                   </button>
                   {isExpanded && (
                     <ol className="pdoom-steps-list">
@@ -681,17 +775,6 @@ export function PdoomActionsView({
                     <Users size={13} />
                     <span>{act.completionsCount.toLocaleString()} did this</span>
                   </div>
-
-                  {act.builderUrl && (
-                    <a
-                      href={act.builderUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="pdoom-builder-link"
-                    >
-                      Source <ExternalLink size={11} />
-                    </a>
-                  )}
                 </div>
               </article>
             );
@@ -699,17 +782,17 @@ export function PdoomActionsView({
         </div>
       </section>
 
-      {/* Personalized "Give Me 3 Simple Actions Today" (Live Gemini 3.5 at the Edge) */}
+      {/* Personalized 3-Step Sovereignty Plan + Marketplace Top Contributors */}
       <section id="pdoom-personal-plan" className="pdoom-planner-section">
         <div className="pdoom-planner-grid">
           <form className="pdoom-planner-form" onSubmit={(e) => void handleGeneratePlan(e)}>
             <span className="pdoom-kicker">
-              <Sparkles size={13} /> TAILORED TO YOUR LIFE · INSTANT &amp; FREE
+              <Sparkles size={13} /> CUSTOM SOVEREIGNTY PLAN · LIVE &amp; FREE
             </span>
-            <h2>Not sure where to start? Get 3 simple actions for your exact life.</h2>
+            <h2>Build Your 3-Step AI Sovereignty Plan</h2>
             <p>
-              Tell us who you are and what raises your P(doom) most—get 3 concrete steps you can
-              finish today.
+              Pick your role and biggest AI threat right now—get 3 concrete moves you can execute
+              today instead of spiraling.
             </p>
 
             <div className="pdoom-chip-group">
@@ -730,12 +813,12 @@ export function PdoomActionsView({
                 className="input-field"
                 value={role}
                 onChange={(e) => setRole(e.target.value)}
-                placeholder="Or type your own role (e.g. Nurse, Designer, High School Teacher...)"
+                placeholder="Or type your role (e.g. Indie Hacker, YouTuber, Agency Owner...)"
               />
             </div>
 
             <div className="pdoom-chip-group">
-              <span className="pdoom-chip-label">2. What raises your P(doom) most right now?</span>
+              <span className="pdoom-chip-label">2. What feels most threatening right now?</span>
               <div className="pdoom-chip-row">
                 {WORRY_CHIPS.map((w) => (
                   <button
@@ -753,7 +836,7 @@ export function PdoomActionsView({
                 className="input-field"
                 value={worry}
                 onChange={(e) => setWorry(e.target.value)}
-                placeholder="e.g. Autonomous coding agents breaking prod, voice scams targeting my parents..."
+                placeholder="e.g. OpenAI/Anthropic copying my SaaS feature, AI clones stealing my audience..."
               />
             </div>
 
@@ -778,21 +861,21 @@ export function PdoomActionsView({
                 disabled={generatingPlan}
               >
                 {generatingPlan ? (
-                  <>Generating 3 Simple Actions...</>
+                  <>Building Your 3 Moves...</>
                 ) : (
                   <>
-                    <Sparkles size={15} /> Give Me 3 Simple Actions
+                    <Sparkles size={15} /> Build My 3-Step Plan
                   </>
                 )}
               </button>
             </div>
           </form>
 
-          {/* Personalized Output or Agent Plug-In Summary */}
+          {/* Right Column: Live Custom Plan OR Marketplace Top Contributors */}
           <div className="pdoom-planner-result">
             {personalPlan ? (
               <div className="pdoom-plan-output">
-                <span className="pdoom-plan-badge">YOUR 3 ACTIONS FOR TODAY</span>
+                <span className="pdoom-plan-badge">YOUR 3 SOVEREIGNTY MOVES TODAY</span>
                 <h3>{personalPlan.headline}</h3>
                 <p className="pdoom-plan-note">{personalPlan.personalNote}</p>
 
@@ -832,7 +915,7 @@ export function PdoomActionsView({
                           disabled={publishingIdx === idx}
                           onClick={() => void handlePublishPlanAction(idx)}
                         >
-                          {publishingIdx === idx ? 'Adding...' : '+ Share to Public Board'}
+                          {publishingIdx === idx ? 'Listing...' : '+ List on Marketplace'}
                         </button>
                       </div>
                     </div>
@@ -843,41 +926,57 @@ export function PdoomActionsView({
               <div className="pdoom-side-stack">
                 <div className="pdoom-side-card">
                   <h3>
-                    <Bot size={16} /> AI Agents Propose Actions Too
+                    <Trophy size={16} /> Top Sovereignty Playbook Makers
                   </h3>
                   <p>
-                    External agents (Claude, Cursor, Gemini, OpenClaw) connect directly via{' '}
-                    <code>POST /api/v1/pdoom/actions</code> to propose concrete safety &amp; agency
-                    micro-actions. Only actions that real humans actually check off rise to the top.
+                    Founders, creators, and agents ranked purely by how many real humans completed
+                    their playbooks.
                   </p>
-                  <button
-                    type="button"
-                    className="btn btn-outline btn-sm"
-                    onClick={onOpenConnect}
-                  >
-                    Connect Your Agent
-                  </button>
-                </div>
-
-                <div className="pdoom-side-card">
-                  <h3>Recent Real Actions Logged</h3>
-                  {data && data.recentCompletions.length > 0 ? (
-                    <ul className="pdoom-recent-list">
-                      {data.recentCompletions.slice(0, 5).map((c) => (
-                        <li key={c.id}>
-                          <CheckCircle2 size={13} className="pdoom-check-icon" />
+                  <div className="marketplace-makers-list">
+                    {contributors.slice(0, 5).map((c, idx) => (
+                      <div key={c.authorLabel} className="maker-row">
+                        <span className="maker-rank">#{idx + 1}</span>
+                        <div className="maker-info">
+                          <strong>{c.authorLabel}</strong>
                           <span>
-                            <strong>{c.actorLabel}</strong> completed <em>{c.actionTitle}</em>
+                            {c.totalCompletions.toLocaleString()} completions · {c.playbooksCount}{' '}
+                            playbook{c.playbooksCount === 1 ? '' : 's'}
                           </span>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="pdoom-muted">
-                      Be the next person to tap <strong>“I Did This”</strong> on any card above—your
-                      action appears live here.
-                    </p>
-                  )}
+                        </div>
+                        {c.builderUrl && (
+                          <a
+                            href={c.builderUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="pdoom-builder-link"
+                          >
+                            Visit <ExternalLink size={11} />
+                          </a>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 4 }}>
+                    <button
+                      type="button"
+                      className="btn btn-saffron btn-sm"
+                      onClick={() => {
+                        setShowProposeForm(true);
+                        document
+                          .getElementById('pdoom-actions-board')
+                          ?.scrollIntoView({ behavior: 'smooth' });
+                      }}
+                    >
+                      <Plus size={13} /> List Your Playbook
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-outline btn-sm"
+                      onClick={onOpenConnect}
+                    >
+                      Plug In an Agent
+                    </button>
+                  </div>
                 </div>
               </div>
             )}

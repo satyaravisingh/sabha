@@ -3099,10 +3099,44 @@ ${[...staticUrls, ...colonyUrls]
         };
       });
 
+    // Aggregate two-sided Marketplace Contributors ranked by real human completions
+    const contribMap = new Map<
+      string,
+      {
+        authorLabel: string;
+        authorHandle: string | null;
+        sourceType: string;
+        builderUrl: string | null;
+        playbooksCount: number;
+        totalCompletions: number;
+        topCategory: string;
+      }
+    >();
+    for (const row of allRows) {
+      const key = row.authorHandle || row.authorLabel;
+      const cur = contribMap.get(key) ?? {
+        authorLabel: row.authorLabel,
+        authorHandle: row.authorHandle ?? null,
+        sourceType: row.sourceType,
+        builderUrl: row.builderUrl ?? null,
+        playbooksCount: 0,
+        totalCompletions: 0,
+        topCategory: row.category,
+      };
+      cur.playbooksCount += 1;
+      cur.totalCompletions += row.completionsCount;
+      if (!cur.builderUrl && row.builderUrl) cur.builderUrl = row.builderUrl;
+      contribMap.set(key, cur);
+    }
+    const topContributors = Array.from(contribMap.values())
+      .sort((a, b) => b.totalCompletions - a.totalCompletions)
+      .slice(0, 8);
+
     return {
       meter,
       actions: filtered.map(formatPdoomAction),
       recentCompletions,
+      topContributors,
     };
   }
 

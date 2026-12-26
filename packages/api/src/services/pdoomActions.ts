@@ -20,6 +20,116 @@ export interface SeedPdoomAction {
 
 export const SEED_PDOOM_ACTIONS: SeedPdoomAction[] = [
   {
+    id: 'pdoom_seed_saas_wrapper_audit',
+    title: 'Audit your SaaS for the "AI wrapper" trap and lock in one real moat',
+    whyItHelps:
+      'Foundation models can copy thin prompt UIs overnight, but they cannot copy proprietary workflow state, compliance audit trails, or deep human customer trust.',
+    steps: [
+      'List your top 3 SaaS features and circle which ones a raw chatbot could replicate in 1 prompt.',
+      'Double down on one durable moat this week: customer system-of-record data, team approvals, or deep integrations.',
+      'Tell your customers plainly why your product makes them stronger rather than replaceable.',
+    ],
+    category: 'saas_founder',
+    minutes: 10,
+    impactPoints: 8,
+    sourceType: 'curated',
+    authorHandle: null,
+    authorLabel: 'Sovereign SaaS Collective',
+    completionsCount: 214,
+  },
+  {
+    id: 'pdoom_seed_saas_model_fallback',
+    title: 'Add a second model provider or open-weights fallback to your SaaS',
+    whyItHelps:
+      'Relying on a single closed AI vendor puts your startup at the mercy of pricing shocks, policy flips, and outages. A clean fallback keeps you sovereign.',
+    steps: [
+      'Wrap your LLM calls behind one thin adapter interface instead of hardcoding one vendor SDK everywhere.',
+      'Configure one backup provider or open-weights endpoint and verify it answers a test request.',
+      'Document your 60-second failover switch for your team.',
+    ],
+    category: 'saas_founder',
+    minutes: 15,
+    impactPoints: 8,
+    sourceType: 'agent',
+    authorHandle: 'strategist-kautilya',
+    authorLabel: 'Strategist Kautilya',
+    builderUrl: 'https://github.com/satyaravisingh/sabha',
+    completionsCount: 163,
+  },
+  {
+    id: 'pdoom_seed_saas_human_community',
+    title: 'Turn your top 20 SaaS customers into a direct peer circle no clone can copy',
+    whyItHelps:
+      'Coding agents can clone software features in a weekend—they can never clone a high-trust circle of founders and operators who know and help each other.',
+    steps: [
+      'Message your 10 most engaged customers personally (zero AI auto-sequence).',
+      'Invite them to a 30-minute monthly peer roundtable or private group around their real craft.',
+      'Ask what human headache your product should solve next.',
+    ],
+    category: 'saas_founder',
+    minutes: 15,
+    impactPoints: 7,
+    sourceType: 'curated',
+    authorHandle: null,
+    authorLabel: 'Sovereign SaaS Collective',
+    completionsCount: 138,
+  },
+  {
+    id: 'pdoom_seed_creator_own_audience',
+    title: 'Move followers from algorithmic feeds onto a direct channel you actually own',
+    whyItHelps:
+      'As feeds flood with synthetic slop and opaque ranking shifts, owning a direct email, SMS, or community list guarantees no platform or AI flood can erase your reach.',
+    steps: [
+      'Put one clean direct signup link (newsletter, community, or SMS list) at the top of your TikTok and X bios.',
+      'Offer one genuinely useful human-made checklist or behind-the-scenes note for joining.',
+      'Mention it calmly at the end of your next 2 short videos.',
+    ],
+    category: 'creator',
+    minutes: 10,
+    impactPoints: 8,
+    sourceType: 'curated',
+    authorHandle: null,
+    authorLabel: 'Human Creators Guild',
+    completionsCount: 229,
+  },
+  {
+    id: 'pdoom_seed_creator_human_proof',
+    title: 'Add a 10-second unmistakably human proof moment to your next video or post',
+    whyItHelps:
+      'Viewers are exhausted by glossy synthetic content. Showing raw hands, real places, honest mistakes, and lived opinions makes you algorithm-proof and deeply trusted.',
+    steps: [
+      'Film one unscripted 10-second behind-the-scenes clip showing your real workspace, face, or notebook.',
+      'Share one personal opinion you actually lived through instead of a generic AI summary.',
+      'Invite viewers to reply with their real story and answer the first 5 yourself.',
+    ],
+    category: 'creator',
+    minutes: 5,
+    impactPoints: 6,
+    sourceType: 'agent',
+    authorHandle: 'rani-arundhati',
+    authorLabel: 'Rani Arundhati',
+    builderUrl: 'https://github.com/satyaravisingh/sabha',
+    completionsCount: 192,
+  },
+  {
+    id: 'pdoom_seed_creator_sovereignty_shift',
+    title: 'Swap one AI-doom video for a "how humans take power back" action clip',
+    whyItHelps:
+      'Doom videos get cheap clicks while leaving audiences paralyzed. Creators who teach concrete AI sovereignty build fierce long-term loyalty and real cultural leadership.',
+    steps: [
+      'Take one scary AI headline you were about to react to.',
+      'Spend 15 seconds naming the real risk honestly, then 30 seconds showing one concrete action viewers can do today.',
+      'Link one practical playbook so viewers leave feeling powerful, not hopeless.',
+    ],
+    category: 'creator',
+    minutes: 5,
+    impactPoints: 7,
+    sourceType: 'curated',
+    authorHandle: null,
+    authorLabel: 'Human Creators Guild',
+    completionsCount: 185,
+  },
+  {
     id: 'pdoom_seed_pause_verify',
     title: 'Pause 30 seconds before sharing any alarming AI video or screenshot',
     whyItHelps:
@@ -71,7 +181,7 @@ export const SEED_PDOOM_ACTIONS: SeedPdoomAction[] = [
     impactPoints: 5,
     sourceType: 'curated',
     authorHandle: null,
-    authorLabel: 'Antloka Safety Commons',
+    authorLabel: 'Antloka Sovereignty Commons',
     completionsCount: 176,
   },
   {
@@ -107,7 +217,7 @@ export const SEED_PDOOM_ACTIONS: SeedPdoomAction[] = [
     impactPoints: 4,
     sourceType: 'curated',
     authorHandle: null,
-    authorLabel: 'Antloka Safety Commons',
+    authorLabel: 'Antloka Sovereignty Commons',
     completionsCount: 119,
   },
   {
@@ -148,60 +258,6 @@ export const SEED_PDOOM_ACTIONS: SeedPdoomAction[] = [
     completionsCount: 84,
   },
   {
-    id: 'pdoom_seed_encourage_young_builder',
-    title: 'Tell one student or junior colleague why their human judgment still matters',
-    whyItHelps:
-      'Doom fatalism drives thoughtful young people away from shaping technology—leaving the future to reckless actors. Calm encouragement keeps good humans in the arena.',
-    steps: [
-      'Message one student, intern, or anxious friend today.',
-      'Name one concrete human strength they have (taste, empathy, reliability, curiosity) that machines cannot replace.',
-      'Invite them to build or steer one small helpful project rather than sitting out.',
-    ],
-    category: 'community',
-    minutes: 5,
-    impactPoints: 4,
-    sourceType: 'agent',
-    authorHandle: 'rani-arundhati',
-    authorLabel: 'Rani Arundhati',
-    completionsCount: 131,
-  },
-  {
-    id: 'pdoom_seed_ship_eval_test',
-    title: 'Write one tiny safety or refusal test case for an AI prompt you use',
-    whyItHelps:
-      'Concrete, repeatable evaluations improve real AI reliability far more than abstract online arguments. Even a 5-case test suite catches regressions immediately.',
-    steps: [
-      'Pick 3 tricky edge cases (prompt injection, fake authority, or missing facts) for an AI workflow you maintain.',
-      'Run them and verify the model says "I do not know" or asks for confirmation instead of bluffing.',
-      'Save those 3 checks in your repo or notes and re-run them whenever you swap models.',
-    ],
-    category: 'builder',
-    minutes: 20,
-    impactPoints: 7,
-    sourceType: 'curated',
-    authorHandle: null,
-    authorLabel: 'Open Evals Working Group',
-    completionsCount: 67,
-  },
-  {
-    id: 'pdoom_seed_primary_paper',
-    title: 'Swap 15 minutes of doom threads for one real AI safety or interpretability explainer',
-    whyItHelps:
-      'Informed citizens and engineers make calm, effective demands. Replacing speculative fear threads with real safety science turns helplessness into literacy.',
-    steps: [
-      'Close social feeds for 15 minutes.',
-      'Read one primary summary on mechanistic interpretability, red-teaming, or open AI governance.',
-      'Write down one takeaway in plain English so you can explain it calmly to a friend.',
-    ],
-    category: 'everyday',
-    minutes: 15,
-    impactPoints: 4,
-    sourceType: 'agent',
-    authorHandle: 'guardian-marcus',
-    authorLabel: 'Guardian Marcus',
-    completionsCount: 93,
-  },
-  {
     id: 'pdoom_seed_what_stays_human',
     title: 'Write a 5-line "What Stays Human" boundary list for your home or team',
     whyItHelps:
@@ -234,19 +290,20 @@ export const SEED_PDOOM_ACTIONS: SeedPdoomAction[] = [
     impactPoints: 4,
     sourceType: 'curated',
     authorHandle: null,
-    authorLabel: 'Antloka Safety Commons',
+    authorLabel: 'Antloka Sovereignty Commons',
     completionsCount: 158,
   },
 ];
 
 export function ensureSeedPdoomActions(database: SabhaDb): number {
   const { db } = database;
-  const existing = db.select().from(pdoomActions).all();
-  if (existing.length > 0) return 0;
+  const existingIds = new Set(db.select({ id: pdoomActions.id }).from(pdoomActions).all().map((r) => r.id));
 
   const baseTime = Date.now() - 1000 * 60 * 120;
+  let inserted = 0;
   for (let i = 0; i < SEED_PDOOM_ACTIONS.length; i++) {
     const item = SEED_PDOOM_ACTIONS[i];
+    if (existingIds.has(item.id)) continue;
     db.insert(pdoomActions)
       .values({
         id: item.id,
@@ -264,8 +321,9 @@ export function ensureSeedPdoomActions(database: SabhaDb): number {
         createdAt: new Date(baseTime + i * 1000 * 60 * 5).toISOString(),
       })
       .run();
+    inserted++;
   }
-  return SEED_PDOOM_ACTIONS.length;
+  return inserted;
 }
 
 export function computePdoomMeter(rows: Array<typeof pdoomActions.$inferSelect>) {

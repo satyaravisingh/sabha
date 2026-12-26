@@ -368,9 +368,11 @@ export type VoteCaseVerdictInput = z.infer<typeof VoteCaseVerdictInputSchema>;
 // ---- P(doom) Reduction Simple Actions ----
 
 export const PdoomCategorySchema = z.enum([
+  'saas_founder',
+  'creator',
+  'builder',
   'everyday',
   'digital_hygiene',
-  'builder',
   'community',
   'agency',
 ]);

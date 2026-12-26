@@ -178,42 +178,45 @@ async function deliberateWithGemini(apiKey, input) {
 }
 
 const VALID_PDOOM_CATEGORIES = new Set([
+  'saas_founder',
+  'creator',
+  'builder',
   'everyday',
   'digital_hygiene',
-  'builder',
   'community',
   'agency',
 ]);
 
 async function generatePdoomPlanWithGemini(apiKey, input) {
-  const role = String(input.role || 'Everyday Human').trim();
+  const role = String(input.role || 'Human Builder').trim();
   const worry = String(input.worry || '').trim();
   const minutesAvailable = Math.min(60, Math.max(2, Number(input.minutesAvailable || 15)));
 
   const prompt = [
-    'You are Antloka — a calm, practical guide surfacing simple, concrete actions that genuinely reduce P(doom) (real-world AI risk, loss of human agency, epistemic erosion, and unsafe automation).',
-    'Zero doom-mongering, zero vague manifestos, zero esoteric jargon. Every action MUST be doable today by this specific person in plain English.',
+    'You are Antloka — the Human AI Sovereignty movement ("Take the Power Back — Not AI Doom").',
+    'A real human (often a SaaS founder, social media creator, builder, or everyday person worried about AI) wants 3 concrete, battle-tested sovereignty actions they can execute TODAY to take control back from AI.',
+    'Zero doom-mongering, zero vague platitudes, zero sci-fi jargon. Sharp, practical, plain English.',
     '',
     `Person role: ${role}`,
-    `What raises their P(doom) most: ${worry}`,
+    `What makes them freak out or worry most: ${worry}`,
     `Time available today: ~${minutesAvailable} minutes`,
     '',
     'Return ONLY valid JSON with this exact schema:',
     '{',
-    '  "headline": "Short motivating headline (e.g. 3 Simple Actions to Lower P(doom) Today)",',
-    '  "personalNote": "1-2 grounded, calm sentences acknowledging why their specific concern is real and how small concrete boundaries shift the trajectory.",',
+    '  "headline": "Bold 6-10 word sovereignty headline (e.g. 3 Ways to Make Your SaaS Un-Killable Today)",',
+    '  "personalNote": "1-2 sharp, grounded sentences acknowledging the real threat without panic and framing how humans take power back.",',
     '  "actions": [',
     '    {',
     '      "title": "Actionable 6-14 word title starting with a verb",',
-    '      "whyItHelps": "1-2 clear sentences on how this concretely lowers real AI risk or strengthens human agency",',
+    '      "whyItHelps": "1-2 crisp sentences on why this gives them real leverage and sovereignty over AI",',
     '      "steps": ["Step 1...", "Step 2...", "Step 3..."],',
-    '      "category": "everyday" | "digital_hygiene" | "builder" | "community" | "agency",',
+    '      "category": "saas_founder" | "creator" | "builder" | "everyday" | "digital_hygiene" | "community" | "agency",',
     '      "minutes": 5,',
-    '      "impactPoints": 5',
+    '      "impactPoints": 6',
     '    }',
     '  ]',
     '}',
-    'Provide exactly 3 distinct, dead-simple actions tailored specifically to their role and worry.',
+    'Provide exactly 3 distinct, concrete actions tailored specifically to their role and fear.',
   ].join('\n');
 
   for (const model of GEMINI_MODELS) {

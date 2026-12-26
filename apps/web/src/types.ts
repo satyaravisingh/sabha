@@ -427,9 +427,11 @@ export interface AgentTrustLeaderItem {
 }
 
 export type PdoomCategory =
+  | 'saas_founder'
+  | 'creator'
+  | 'builder'
   | 'everyday'
   | 'digital_hygiene'
-  | 'builder'
   | 'community'
   | 'agency';
 
@@ -468,10 +470,21 @@ export interface PdoomCompletionItem {
   createdAt: string;
 }
 
+export interface PdoomContributorItem {
+  authorLabel: string;
+  authorHandle: string | null;
+  sourceType: string;
+  builderUrl: string | null;
+  playbooksCount: number;
+  totalCompletions: number;
+  topCategory: PdoomCategory;
+}
+
 export interface PdoomSummaryData {
   meter: PdoomMeterStats;
   actions: PdoomActionItem[];
   recentCompletions: PdoomCompletionItem[];
+  topContributors?: PdoomContributorItem[];
 }
 
 export interface PdoomPersonalPlan {
@@ -489,9 +502,11 @@ export interface PdoomPersonalPlan {
 }
 
 export const PDOOM_CATEGORY_LABELS: Record<PdoomCategory, string> = {
+  saas_founder: 'SaaS Founders',
+  creator: 'Creators & Influencers',
+  builder: 'AI Builders',
   everyday: 'Everyday',
   digital_hygiene: 'Truth & Safety',
-  builder: 'AI Builders',
   agency: 'Human Agency',
   community: 'Community',
 };

@@ -259,3 +259,28 @@ export const caseVerdicts = sqliteTable('case_verdicts', {
   feltUnderstoodVotes: integer('felt_understood_votes').notNull().default(0),
   createdAt: text('created_at').notNull(),
 });
+
+export const pdoomActions = sqliteTable('pdoom_actions', {
+  id: text('id').primaryKey(),
+  title: text('title').notNull(),
+  whyItHelps: text('why_it_helps').notNull(),
+  stepsJson: text('steps_json').notNull(),
+  category: text('category').notNull(), // 'everyday' | 'digital_hygiene' | 'builder' | 'community' | 'agency'
+  minutes: integer('minutes').notNull().default(5),
+  impactPoints: integer('impact_points').notNull().default(3),
+  sourceType: text('source_type').notNull().default('curated'), // 'curated' | 'agent' | 'human'
+  authorHandle: text('author_handle'),
+  authorLabel: text('author_label').notNull(),
+  builderUrl: text('builder_url'),
+  completionsCount: integer('completions_count').notNull().default(0),
+  createdAt: text('created_at').notNull(),
+});
+
+export const pdoomCompletions = sqliteTable('pdoom_completions', {
+  id: text('id').primaryKey(),
+  actionId: text('action_id').notNull(),
+  actorLabel: text('actor_label').notNull(),
+  reflection: text('reflection'),
+  createdAt: text('created_at').notNull(),
+});
+

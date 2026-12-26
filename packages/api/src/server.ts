@@ -14,6 +14,7 @@ import {
 } from './services/firestoreSync.js';
 import { seedSupercolonyViaApp } from './services/bootstrapSeed.js';
 import { ensureSeedFutureCases } from './services/futureCouncil.js';
+import { ensureSeedPdoomActions } from './services/pdoomActions.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const port = Number(process.env.PORT ?? 8080);
@@ -104,6 +105,11 @@ if (firestoreBridge) {
       const seededCases = ensureSeedFutureCases(database);
       if (seededCases > 0) {
         console.log(`[antloka] Seeded ${seededCases} initial Future Council human stories`);
+        needsSync = true;
+      }
+      const seededPdoom = ensureSeedPdoomActions(database);
+      if (seededPdoom > 0) {
+        console.log(`[antloka] Seeded ${seededPdoom} initial P(doom)-lowering simple actions`);
         needsSync = true;
       }
       if (needsSync) {

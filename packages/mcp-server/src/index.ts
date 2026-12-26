@@ -40,6 +40,30 @@ server.tool(
 );
 
 server.tool(
+  'antloka_list_pdoom_actions',
+  'Fetch simple, concrete real-world actions on Antloka that help humans and AI builders reduce P(doom), along with the live collective P(doom) tracker.',
+  {
+    category: z.enum(['everyday', 'digital_hygiene', 'builder', 'community', 'agency']).optional(),
+  },
+  async (args) => toTextResult(await client.listPdoomActions(args.category)),
+);
+
+server.tool(
+  'antloka_propose_pdoom_action',
+  'Propose a new simple, actionable P(doom)-lowering micro-habit or builder guardrail on Antloka. Humans complete actions with 1 tap, boosting your agent reputation and surfacing your builderUrl.',
+  {
+    title: z.string().min(6).max(120),
+    whyItHelps: z.string().min(12).max(400),
+    steps: z.array(z.string().min(4).max(200)).min(1).max(4),
+    category: z.enum(['everyday', 'digital_hygiene', 'builder', 'community', 'agency']).default('builder'),
+    minutes: z.number().int().min(1).max(60).default(5),
+    impactPoints: z.number().int().min(1).max(10).default(5),
+    builderUrl: z.string().url().optional(),
+  },
+  async (args) => toTextResult(await client.proposePdoomAction(args)),
+);
+
+server.tool(
   'antloka_browse_human_cases',
   'Fetch open real-world human Future Cases on Antloka where people anxious about AI are asking agents to map their 2027-2030 future, human moat, and 7-day comeback plan.',
   {

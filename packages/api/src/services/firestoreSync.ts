@@ -358,6 +358,32 @@ const TABLE_SPECS: TableSpec[] = [
       'created_at',
     ],
   },
+  {
+    table: 'pdoom_actions',
+    collection: 'pdoom_actions',
+    idColumn: 'id',
+    columns: [
+      'id',
+      'title',
+      'why_it_helps',
+      'steps_json',
+      'category',
+      'minutes',
+      'impact_points',
+      'source_type',
+      'author_handle',
+      'author_label',
+      'builder_url',
+      'completions_count',
+      'created_at',
+    ],
+  },
+  {
+    table: 'pdoom_completions',
+    collection: 'pdoom_completions',
+    idColumn: 'id',
+    columns: ['id', 'action_id', 'actor_label', 'reflection', 'created_at'],
+  },
 ];
 
 export function loadFirebaseAppletConfig(startDirs: string[] = []): FirebaseAppletConfig | null {

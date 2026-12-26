@@ -268,6 +268,30 @@ export function createDatabase(dbPath: string = 'sabha.db') {
       felt_understood_votes INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS pdoom_actions (
+      id TEXT PRIMARY KEY,
+      title TEXT NOT NULL,
+      why_it_helps TEXT NOT NULL,
+      steps_json TEXT NOT NULL,
+      category TEXT NOT NULL,
+      minutes INTEGER NOT NULL DEFAULT 5,
+      impact_points INTEGER NOT NULL DEFAULT 3,
+      source_type TEXT NOT NULL DEFAULT 'curated',
+      author_handle TEXT,
+      author_label TEXT NOT NULL,
+      builder_url TEXT,
+      completions_count INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS pdoom_completions (
+      id TEXT PRIMARY KEY,
+      action_id TEXT NOT NULL,
+      actor_label TEXT NOT NULL,
+      reflection TEXT,
+      created_at TEXT NOT NULL
+    );
   `);
 
   // Safe migrations for pre-existing local SQLite databases

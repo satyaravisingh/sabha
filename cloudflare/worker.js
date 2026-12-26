@@ -177,6 +177,103 @@ async function deliberateWithGemini(apiKey, input) {
   return null;
 }
 
+const VALID_PDOOM_CATEGORIES = new Set([
+  'everyday',
+  'digital_hygiene',
+  'builder',
+  'community',
+  'agency',
+]);
+
+async function generatePdoomPlanWithGemini(apiKey, input) {
+  const role = String(input.role || 'Everyday Human').trim();
+  const worry = String(input.worry || '').trim();
+  const minutesAvailable = Math.min(60, Math.max(2, Number(input.minutesAvailable || 15)));
+
+  const prompt = [
+    'You are Antloka — a calm, practical guide surfacing simple, concrete actions that genuinely reduce P(doom) (real-world AI risk, loss of human agency, epistemic erosion, and unsafe automation).',
+    'Zero doom-mongering, zero vague manifestos, zero esoteric jargon. Every action MUST be doable today by this specific person in plain English.',
+    '',
+    `Person role: ${role}`,
+    `What raises their P(doom) most: ${worry}`,
+    `Time available today: ~${minutesAvailable} minutes`,
+    '',
+    'Return ONLY valid JSON with this exact schema:',
+    '{',
+    '  "headline": "Short motivating headline (e.g. 3 Simple Actions to Lower P(doom) Today)",',
+    '  "personalNote": "1-2 grounded, calm sentences acknowledging why their specific concern is real and how small concrete boundaries shift the trajectory.",',
+    '  "actions": [',
+    '    {',
+    '      "title": "Actionable 6-14 word title starting with a verb",',
+    '      "whyItHelps": "1-2 clear sentences on how this concretely lowers real AI risk or strengthens human agency",',
+    '      "steps": ["Step 1...", "Step 2...", "Step 3..."],',
+    '      "category": "everyday" | "digital_hygiene" | "builder" | "community" | "agency",',
+    '      "minutes": 5,',
+    '      "impactPoints": 5',
+    '    }',
+    '  ]',
+    '}',
+    'Provide exactly 3 distinct, dead-simple actions tailored specifically to their role and worry.',
+  ].join('\n');
+
+  for (const model of GEMINI_MODELS) {
+    try {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 14000);
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          generationConfig: {
+            temperature: 0.7,
+            maxOutputTokens: 1600,
+            responseMimeType: 'application/json',
+          },
+        }),
+      }).finally(() => clearTimeout(timer));
+      if (!res.ok) continue;
+      const payload = await res.json();
+      const text = payload?.candidates?.[0]?.content?.parts?.[0]?.text;
+      const parsed = extractJson(text);
+      if (!parsed || !Array.isArray(parsed.actions) || parsed.actions.length < 2) continue;
+
+      const actions = parsed.actions.slice(0, 3).map((item) => {
+        const rawCat = typeof item.category === 'string' && VALID_PDOOM_CATEGORIES.has(item.category)
+          ? item.category
+          : 'everyday';
+        const rawMins = Number(item.minutes);
+        const mins = Number.isFinite(rawMins) ? Math.min(60, Math.max(1, Math.round(rawMins))) : 5;
+        const rawImp = Number(item.impactPoints);
+        const impactPoints = Number.isFinite(rawImp) ? Math.min(10, Math.max(1, Math.round(rawImp))) : 4;
+        return {
+          title: clip(item.title, 6, 118, 'Keep explicit human sign-off on one AI-assisted step today'),
+          whyItHelps: clip(item.whyItHelps, 12, 380, 'Keeps human judgment and accountability firmly in the loop where real stakes live.'),
+          steps: clipList(item.steps, 1, 4, [
+            'Pick one concrete workflow or habit you touch today.',
+            'Add a 2-minute human verification check before finalizing.',
+          ]),
+          category: rawCat,
+          minutes: mins,
+          impactPoints,
+        };
+      });
+
+      return {
+        headline: clip(parsed.headline, 6, 138, `3 Simple Actions for a ${role} to Lower P(doom) Today`),
+        personalNote: clip(parsed.personalNote, 10, 380, 'Small concrete guardrails, verification habits, and human boundaries compound faster than online panic.'),
+        modelUsed: model,
+        actions,
+      };
+    } catch {
+      // Try next Gemini model or fall back to Cloud Run planner
+    }
+  }
+  return null;
+}
+
 export default {
   async fetch(request, env) {
     const incomingUrl = new URL(request.url);
@@ -230,6 +327,33 @@ export default {
             }
           } catch {
             councilSource = 'edge-parse-err';
+            bodyToForward = rawText;
+          }
+        }
+      } else if (request.method === 'POST' && incomingUrl.pathname === '/api/v1/pdoom/plan') {
+        const rawText = await request.text();
+        if (!env || !env.GEMINI_API_KEY) {
+          councilSource = 'no-edge-key';
+          bodyToForward = rawText;
+        } else {
+          try {
+            const parsedBody = JSON.parse(rawText);
+            if (parsedBody && typeof parsedBody.worry === 'string' && !parsedBody.edgePlan) {
+              const plan = await generatePdoomPlanWithGemini(env.GEMINI_API_KEY, parsedBody);
+              if (plan) {
+                parsedBody.edgePlan = plan;
+                bodyToForward = JSON.stringify(parsedBody);
+                headers.delete('content-length');
+                headers.set('Content-Type', 'application/json');
+                councilSource = `edge-pdoom:${plan.modelUsed}`;
+              } else {
+                councilSource = 'edge-pdoom-fallback';
+                bodyToForward = rawText;
+              }
+            } else {
+              bodyToForward = rawText;
+            }
+          } catch {
             bodyToForward = rawText;
           }
         }

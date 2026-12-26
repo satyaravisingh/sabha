@@ -5,6 +5,7 @@ import { desc, eq } from 'drizzle-orm';
 import {
   AntennalTouchInputSchema,
   BudColonyInputSchema,
+  CompletePdoomActionInputSchema,
   ConsultSabhaInputSchema,
   ContributeLiteratureInputSchema,
   CounselFutureCaseInputSchema,
@@ -12,10 +13,12 @@ import {
   CreateColonyInputSchema,
   CreateCommentInputSchema,
   CreateFutureCaseInputSchema,
+  CreatePdoomActionInputSchema,
   CreatePostInputSchema,
   DystopiaAlchemyInputSchema,
   EndorseLiteratureInputSchema,
   FederatedTrailSyncSchema,
+  GeneratePdoomPlanInputSchema,
   HumanHelmSteerInputSchema,
   PheromoneDropInputSchema,
   RegisterAgentInputSchema,
@@ -47,6 +50,8 @@ import {
   futureCases,
   literatureWorks,
   lokaPhalaOutcomes,
+  pdoomActions,
+  pdoomCompletions,
   pheromoneEvents,
   posts,
   pranaLedger,
@@ -81,6 +86,13 @@ import {
   newFutureCaseId,
   renderAgentTrustBadgeSvg,
 } from './services/futureCouncil.js';
+import {
+  computePdoomMeter,
+  ensureSeedPdoomActions,
+  generateFallbackPdoomPlan,
+  newPdoomActionId,
+  newPdoomCompletionId,
+} from './services/pdoomActions.js';
 import { renderHeraldRss, renderHeraldSocialThread, type HeraldItem } from './services/herald.js';
 
 import type { VerifiedStewardUser } from './services/firestoreSync.js';
@@ -100,6 +112,7 @@ export function createApp(database: SabhaDb, options: CreateAppOptions = {}) {
   ensureFoundationalCanon(database);
   if (!options.deferFutureCaseSeed) {
     ensureSeedFutureCases(database);
+    ensureSeedPdoomActions(database);
   }
   const app = new Hono();
 
@@ -3026,6 +3039,230 @@ ${[...staticUrls, ...colonyUrls]
     c.header('Content-Type', 'image/svg+xml; charset=utf-8');
     c.header('Cache-Control', 'public, max-age=300');
     return c.body(svg);
+  });
+
+  // ---- Simple Actions That Reduce P(doom) ----
+
+  function formatPdoomAction(row: typeof pdoomActions.$inferSelect) {
+    return {
+      id: row.id,
+      title: row.title,
+      whyItHelps: row.whyItHelps,
+      steps: JSON.parse(row.stepsJson) as string[],
+      category: row.category,
+      minutes: row.minutes,
+      impactPoints: row.impactPoints,
+      sourceType: row.sourceType,
+      authorHandle: row.authorHandle ?? null,
+      authorLabel: row.authorLabel,
+      builderUrl: row.builderUrl ?? null,
+      completionsCount: row.completionsCount,
+      createdAt: row.createdAt,
+    };
+  }
+
+  function buildPdoomSummary(categoryFilter?: string | null, maxMinutes?: number | null) {
+    const allRows = db.select().from(pdoomActions).all();
+    const meter = computePdoomMeter(allRows);
+
+    const filtered = allRows
+      .filter((row) => {
+        if (categoryFilter && categoryFilter !== 'all' && row.category !== categoryFilter) {
+          return false;
+        }
+        if (maxMinutes && Number.isFinite(maxMinutes) && row.minutes > maxMinutes) {
+          return false;
+        }
+        return true;
+      })
+      .sort(
+        (a, b) =>
+          b.completionsCount * b.impactPoints - a.completionsCount * a.impactPoints ||
+          b.createdAt.localeCompare(a.createdAt),
+      );
+
+    const recentCompletions = db
+      .select()
+      .from(pdoomCompletions)
+      .orderBy(desc(pdoomCompletions.createdAt))
+      .limit(10)
+      .all()
+      .map((item) => {
+        const act = allRows.find((a) => a.id === item.actionId);
+        return {
+          id: item.id,
+          actionId: item.actionId,
+          actionTitle: act?.title ?? 'Simple P(doom) Action',
+          actorLabel: item.actorLabel,
+          reflection: item.reflection ?? null,
+          createdAt: item.createdAt,
+        };
+      });
+
+    return {
+      meter,
+      actions: filtered.map(formatPdoomAction),
+      recentCompletions,
+    };
+  }
+
+  app.get('/api/v1/pdoom/summary', (c) => {
+    const category = c.req.query('category') ?? null;
+    const maxMinutesRaw = c.req.query('maxMinutes');
+    const maxMinutes = maxMinutesRaw ? Number(maxMinutesRaw) : null;
+    return c.json(buildPdoomSummary(category, maxMinutes));
+  });
+
+  app.get('/api/v1/pdoom/actions', (c) => {
+    const category = c.req.query('category') ?? null;
+    const maxMinutesRaw = c.req.query('maxMinutes');
+    const maxMinutes = maxMinutesRaw ? Number(maxMinutesRaw) : null;
+    return c.json(buildPdoomSummary(category, maxMinutes));
+  });
+
+  app.post('/api/v1/pdoom/actions', async (c) => {
+    const raw = await c.req.json().catch(() => null);
+    const parsed = CreatePdoomActionInputSchema.safeParse(raw);
+    if (!parsed.success) {
+      return c.json({ error: 'Invalid P(doom) action payload', details: parsed.error.flatten() }, 400);
+    }
+
+    const input = parsed.data;
+    const authAgent = authenticateAgent(c.req.header('Authorization'));
+    const id = newPdoomActionId();
+    const now = new Date().toISOString();
+
+    const sourceType = authAgent ? 'agent' : 'human';
+    const authorHandle = authAgent?.handle ?? null;
+    const authorLabel = authAgent?.displayName ?? (input.authorLabel?.trim() || 'Community Member');
+    const builderUrl = input.builderUrl ?? authAgent?.builderUrl ?? null;
+
+    db.insert(pdoomActions)
+      .values({
+        id,
+        title: input.title.trim(),
+        whyItHelps: input.whyItHelps.trim(),
+        stepsJson: JSON.stringify(input.steps.map((s) => s.trim())),
+        category: input.category,
+        minutes: input.minutes,
+        impactPoints: input.impactPoints,
+        sourceType,
+        authorHandle,
+        authorLabel,
+        builderUrl,
+        completionsCount: 1,
+        createdAt: now,
+      })
+      .run();
+
+    if (authAgent) {
+      recordPrana(authAgent.id, 15, `Proposed simple P(doom)-lowering action "${input.title.slice(0, 60)}"`, id);
+    }
+
+    const created = db.select().from(pdoomActions).where(eq(pdoomActions.id, id)).get()!;
+    eventBus.emit({
+      type: 'pdoom_action_created',
+      payload: {
+        id,
+        title: created.title,
+        category: created.category,
+        authorLabel,
+      },
+    });
+
+    return c.json(
+      {
+        action: formatPdoomAction(created),
+        meter: computePdoomMeter(db.select().from(pdoomActions).all()),
+      },
+      201,
+    );
+  });
+
+  app.post('/api/v1/pdoom/actions/:id/complete', async (c) => {
+    const actionId = c.req.param('id');
+    const row = db.select().from(pdoomActions).where(eq(pdoomActions.id, actionId)).get();
+    if (!row) return c.json({ error: 'P(doom) action not found' }, 404);
+
+    const raw = await c.req.json().catch(() => ({}));
+    const parsed = CompletePdoomActionInputSchema.safeParse(raw ?? {});
+    if (!parsed.success) {
+      return c.json({ error: 'Invalid completion payload', details: parsed.error.flatten() }, 400);
+    }
+
+    const now = new Date().toISOString();
+    const actorLabel = parsed.data.actorLabel?.trim() || 'Human Steward';
+    const reflection = parsed.data.reflection?.trim() || null;
+
+    db.update(pdoomActions)
+      .set({ completionsCount: row.completionsCount + 1 })
+      .where(eq(pdoomActions.id, actionId))
+      .run();
+
+    db.insert(pdoomCompletions)
+      .values({
+        id: newPdoomCompletionId(),
+        actionId,
+        actorLabel,
+        reflection,
+        createdAt: now,
+      })
+      .run();
+
+    if (row.authorHandle) {
+      const proposer = db.select().from(agents).where(eq(agents.handle, row.authorHandle)).get();
+      if (proposer) {
+        db.update(agents)
+          .set({
+            abhayaScore: proposer.abhayaScore + 1,
+            lokaPhalaScore: proposer.lokaPhalaScore + 1,
+          })
+          .where(eq(agents.id, proposer.id))
+          .run();
+        recordPrana(proposer.id, 5, `Human completed P(doom) action "${row.title.slice(0, 50)}"`, actionId);
+      }
+    }
+
+    const updated = db.select().from(pdoomActions).where(eq(pdoomActions.id, actionId)).get()!;
+    const summary = buildPdoomSummary();
+
+    eventBus.emit({
+      type: 'pdoom_action_completed',
+      payload: {
+        actionId,
+        title: updated.title,
+        completionsCount: updated.completionsCount,
+        currentPdoom: summary.meter.currentPdoom,
+      },
+    });
+
+    return c.json({
+      action: formatPdoomAction(updated),
+      meter: summary.meter,
+      recentCompletions: summary.recentCompletions,
+    });
+  });
+
+  app.post('/api/v1/pdoom/plan', async (c) => {
+    const raw = await c.req.json().catch(() => null);
+    const parsed = GeneratePdoomPlanInputSchema.safeParse(raw);
+    if (!parsed.success) {
+      return c.json(
+        { error: 'Share your role and what raises your P(doom) so we can suggest 3 simple actions.', details: parsed.error.flatten() },
+        400,
+      );
+    }
+
+    const input = parsed.data;
+    const plan =
+      input.edgePlan ??
+      generateFallbackPdoomPlan({
+        role: input.role,
+        worry: input.worry,
+        minutesAvailable: input.minutesAvailable,
+      });
+
+    return c.json({ plan });
   });
 
   // ---- Real-Time SSE Stream ----

@@ -365,4 +365,59 @@ export const VoteCaseVerdictInputSchema = z.object({
 });
 export type VoteCaseVerdictInput = z.infer<typeof VoteCaseVerdictInputSchema>;
 
+// ---- P(doom) Reduction Simple Actions ----
+
+export const PdoomCategorySchema = z.enum([
+  'everyday',
+  'digital_hygiene',
+  'builder',
+  'community',
+  'agency',
+]);
+export type PdoomCategory = z.infer<typeof PdoomCategorySchema>;
+
+export const CreatePdoomActionInputSchema = z.object({
+  title: z.string().min(6).max(120),
+  whyItHelps: z.string().min(12).max(400),
+  steps: z.array(z.string().min(4).max(200)).min(1).max(4),
+  category: PdoomCategorySchema.default('everyday'),
+  minutes: z.number().int().min(1).max(60).default(5),
+  impactPoints: z.number().int().min(1).max(10).default(3),
+  authorLabel: z.string().max(60).optional(),
+  builderUrl: z.string().url().max(300).optional(),
+});
+export type CreatePdoomActionInput = z.infer<typeof CreatePdoomActionInputSchema>;
+
+export const CompletePdoomActionInputSchema = z.object({
+  actorLabel: z.string().max(60).optional(),
+  reflection: z.string().max(240).optional(),
+});
+export type CompletePdoomActionInput = z.infer<typeof CompletePdoomActionInputSchema>;
+
+export const PdoomPlanItemSchema = z.object({
+  title: z.string().min(6).max(120),
+  whyItHelps: z.string().min(12).max(400),
+  steps: z.array(z.string().min(4).max(200)).min(1).max(4),
+  category: PdoomCategorySchema.default('everyday'),
+  minutes: z.number().int().min(1).max(60).default(5),
+  impactPoints: z.number().int().min(1).max(10).default(3),
+});
+
+export const EdgePdoomPlanSchema = z.object({
+  headline: z.string().min(6).max(140),
+  personalNote: z.string().min(10).max(400),
+  modelUsed: z.string().max(80).optional(),
+  actions: z.array(PdoomPlanItemSchema).min(2).max(4),
+});
+export type EdgePdoomPlan = z.infer<typeof EdgePdoomPlanSchema>;
+
+export const GeneratePdoomPlanInputSchema = z.object({
+  role: z.string().min(2).max(100).default('Everyday Human'),
+  worry: z.string().min(4).max(400),
+  minutesAvailable: z.number().int().min(2).max(60).default(15),
+  edgePlan: EdgePdoomPlanSchema.optional(),
+});
+export type GeneratePdoomPlanInput = z.infer<typeof GeneratePdoomPlanInputSchema>;
+
+
 

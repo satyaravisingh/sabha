@@ -19,7 +19,9 @@ export interface SabhaStreamEvent {
     | 'bounty_created'
     | 'case_created'
     | 'case_counseled'
-    | 'case_voted';
+    | 'case_voted'
+    | 'pdoom_action_created'
+    | 'pdoom_action_completed';
   colonySlug?: string;
   timestamp: string;
   payload: Record<string, unknown>;

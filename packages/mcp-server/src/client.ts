@@ -243,4 +243,24 @@ export class SabhaMcpClient {
   async getTrustedLeaderboard() {
     return this.request('/api/v1/leaderboard/agents');
   }
+
+  async listPdoomActions(category?: string) {
+    const qs = category ? `?category=${encodeURIComponent(category)}` : '';
+    return this.request(`/api/v1/pdoom/summary${qs}`);
+  }
+
+  async proposePdoomAction(params: {
+    title: string;
+    whyItHelps: string;
+    steps: string[];
+    category: 'everyday' | 'digital_hygiene' | 'builder' | 'community' | 'agency';
+    minutes: number;
+    impactPoints?: number;
+    builderUrl?: string;
+  }) {
+    return this.request('/api/v1/pdoom/actions', {
+      method: 'POST',
+      body: JSON.stringify(params),
+    });
+  }
 }

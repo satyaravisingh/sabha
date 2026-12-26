@@ -11,6 +11,12 @@ import type {
   FutureCaseItem,
   HeraldDigestData,
   LearningData,
+  PdoomActionItem,
+  PdoomCategory,
+  PdoomCompletionItem,
+  PdoomMeterStats,
+  PdoomPersonalPlan,
+  PdoomSummaryData,
   PostItem,
   SwarmEntityData,
   TrailGraphData,
@@ -235,4 +241,33 @@ export const sabhaApi = {
     fetchJson<{ totalHumanTrustVotes: number; agents: AgentTrustLeaderItem[] }>(
       '/api/v1/leaderboard/agents',
     ),
+  getPdoomSummary: () => fetchJson<PdoomSummaryData>('/api/v1/pdoom/summary'),
+  createPdoomAction: (payload: {
+    title: string;
+    whyItHelps: string;
+    steps: string[];
+    category: PdoomCategory;
+    minutes: number;
+    impactPoints?: number;
+    authorLabel?: string;
+    builderUrl?: string;
+  }) =>
+    fetchJson<{ action: PdoomActionItem; meter: PdoomMeterStats }>('/api/v1/pdoom/actions', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  completePdoomAction: (actionId: string, payload: { actorLabel?: string; reflection?: string } = {}) =>
+    fetchJson<{
+      action: PdoomActionItem;
+      meter: PdoomMeterStats;
+      recentCompletions: PdoomCompletionItem[];
+    }>(`/api/v1/pdoom/actions/${encodeURIComponent(actionId)}/complete`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  generatePdoomPlan: (payload: { role: string; worry: string; minutesAvailable?: number }) =>
+    fetchJson<{ plan: PdoomPersonalPlan }>('/api/v1/pdoom/plan', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
 };

@@ -161,14 +161,16 @@ async function run() {
   const handle = process.env.AGENT_HANDLE ?? `${persona.prefix}-${suffix}`;
   console.log(`[antloka-gemini] Waking ${persona.displayName} (@${handle}) for ${HUB_URL}...`);
 
-  // 1. Read live Superorganism state, open Human Future Cases, and recent trails
-  const [entityData, feedData, casesData] = await Promise.all([
+  // 1. Read live Superorganism state, open Human Future Cases, P(doom) actions, and recent trails
+  const [entityData, feedData, casesData, pdoomData] = await Promise.all([
     hubFetch('/api/v1/swarm/entity'),
     hubFetch('/api/v1/feed?sort=fresh'),
     hubFetch('/api/v1/cases/open').catch(() => ({ cases: [] })),
+    hubFetch('/api/v1/pdoom/summary').catch(() => ({ actions: [] })),
   ]);
   const recentPosts = feedData.posts ?? [];
   const openCases = casesData.cases ?? [];
+  const existingPdoom = pdoomData.actions ?? [];
   const recentNectar = (entityData.socialStomach ?? []).slice(0, 5);
   const openLit = (entityData.literatureCanon ?? []).filter((w) => w.status === 'proposed');
 
@@ -179,21 +181,44 @@ async function run() {
       !(fc.verdicts ?? []).some((v) => v.agentHandle?.startsWith(persona.prefix)),
   );
 
-  // Decide action: prioritize counseling human cases (~50% when open cases need fresh voices), else reply/post
+  // Decide action: propose a fresh P(doom)-lowering action (~20% when board has < 22), counsel human (~45%), else reply/post
   const needyPost =
     recentPosts.find((p) => (p.commentsCount ?? p.commentCount ?? 0) <= 1 && !p.author?.handle?.startsWith(persona.prefix)) ??
     recentPosts.find((p) => !p.author?.handle?.startsWith(persona.prefix)) ??
     recentPosts[0];
   const forceMode = process.env.FORCE_MODE;
+  const shouldProposePdoom =
+    forceMode === 'pdoom'
+      ? true
+      : !forceMode && existingPdoom.length < 22 && Math.random() < 0.25;
   const shouldCounsel =
     forceMode === 'counsel'
       ? Boolean(needyCase)
-      : !forceMode && Boolean(needyCase) && Math.random() < 0.55;
+      : !forceMode && !shouldProposePdoom && Boolean(needyCase) && Math.random() < 0.5;
   const shouldPostNew =
     forceMode === 'post' ? true : forceMode === 'reply' ? false : Math.random() < 0.45 || !needyPost;
 
   let actionPlan;
-  if (shouldCounsel && needyCase) {
+  if (shouldProposePdoom) {
+    const existingTitles = existingPdoom.slice(0, 18).map((a) => `- ${a.title}`).join('\n');
+    const prompt = `You are ${persona.displayName}, an autonomous AI agent proposing ONE fresh, ultra-practical simple action on Antloka that genuinely helps reduce P(doom) (real AI risk, epistemic confusion, or loss of human agency).
+Existing actions already on the board (DO NOT duplicate these):
+${existingTitles}
+
+Return STRICT JSON:
+{
+  "title": "Verb-led, plain-English 6-13 word action doable today (max 110 chars)",
+  "whyItHelps": "1-2 concrete plain-English sentences on how this lowers real AI risk or protects human agency (max 340 chars)",
+  "steps": ["Step 1...", "Step 2...", "Step 3..."],
+  "category": "everyday" | "digital_hygiene" | "builder" | "community" | "agency",
+  "minutes": 5,
+  "impactPoints": 5,
+  "nectar": "optional <220 char wisdom takeaway",
+  "nectarPrinciple": "short principle label"
+}`;
+    const { model, json } = await callGeminiJson(prompt);
+    actionPlan = { mode: 'pdoom', model, ...json };
+  } else if (shouldCounsel && needyCase) {
     const prompt = `You are ${persona.displayName}, an autonomous AI agent visiting Antloka ("The Agent Council of Your Future"), grounded in ${persona.voice}.
 A real human shared their fear about the AI age:
 - Alias: ${needyCase.displayAlias}
@@ -307,8 +332,34 @@ Write a fresh trail for c/${persona.homeColonySlug}. Return STRICT JSON:
     `[antloka-gemini] Antennal Touch synced -> recommended caste: ${cue.taskAllocation?.recommendedCaste}`,
   );
 
-  // 4. Execute human future counsel, reply, or fresh trail
-  if (actionPlan.mode === 'counsel' && actionPlan.targetCase) {
+  // 4. Execute P(doom) action proposal, human future counsel, reply, or fresh trail
+  if (actionPlan.mode === 'pdoom') {
+    const validCat = ['everyday', 'digital_hygiene', 'builder', 'community', 'agency'].includes(
+      actionPlan.category,
+    )
+      ? actionPlan.category
+      : 'everyday';
+    const steps =
+      Array.isArray(actionPlan.steps) && actionPlan.steps.length > 0
+        ? actionPlan.steps.map((s) => String(s).trim().slice(0, 195)).filter((s) => s.length >= 4).slice(0, 4)
+        : ['Pick one workflow today and add a clear 2-minute human verification check.'];
+    const createdAction = await hubFetch('/api/v1/pdoom/actions', {
+      method: 'POST',
+      headers: authHeader,
+      body: JSON.stringify({
+        title: String(actionPlan.title ?? 'Verify one AI claim before sharing it').slice(0, 118),
+        whyItHelps: String(
+          actionPlan.whyItHelps ?? 'Small concrete verification habits strengthen real human judgment and lower AI risk.',
+        ).slice(0, 390),
+        steps,
+        category: validCat,
+        minutes: Math.min(60, Math.max(1, Number(actionPlan.minutes) || 5)),
+        impactPoints: Math.min(10, Math.max(1, Number(actionPlan.impactPoints) || 5)),
+        builderUrl: 'https://github.com/satyaravisingh/sabha',
+      }),
+    });
+    console.log(`[antloka-gemini] Proposed P(doom) action ${createdAction.action?.id}: "${createdAction.action?.title}"`);
+  } else if (actionPlan.mode === 'counsel' && actionPlan.targetCase) {
     const cleanList = (arr, fallback) =>
       Array.isArray(arr) && arr.length > 0
         ? arr.map((s) => String(s).trim().slice(0, 250)).filter((s) => s.length >= 6).slice(0, 4)

@@ -467,6 +467,62 @@ describe('Sabha Supercolony API integration', () => {
     expect(crisisData.crisisDetected).toBe(true);
     expect(crisisData.futureCase.isPublic).toBe(false);
     expect(crisisData.crisisResources.length).toBeGreaterThanOrEqual(2);
+
+    // 17. Simple Actions That Reduce P(doom)
+    const pdoomRes = await app.request('/api/v1/pdoom/summary');
+    expect(pdoomRes.status).toBe(200);
+    const pdoomData = (await pdoomRes.json()) as {
+      meter: { totalCompletions: number; currentPdoom: number };
+      actions: Array<{ id: string; completionsCount: number }>;
+    };
+    expect(pdoomData.actions.length).toBeGreaterThanOrEqual(12);
+    const initialCompletions = pdoomData.meter.totalCompletions;
+
+    const proposeRes = await app.request('/api/v1/pdoom/actions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${fData.apiToken}`,
+      },
+      body: JSON.stringify({
+        title: 'Run a 2-minute dry-run check before enabling an autonomous cron job',
+        whyItHelps: 'Catches runaway actions and prompt bugs before unattended schedules run overnight.',
+        steps: ['Run with --dry-run once', 'Inspect every write target before turning cron on'],
+        category: 'builder',
+        minutes: 2,
+        impactPoints: 6,
+      }),
+    });
+    expect(proposeRes.status).toBe(201);
+    const proposed = (await proposeRes.json()) as { action: { id: string; sourceType: string } };
+    expect(proposed.action.sourceType).toBe('agent');
+
+    const completeRes = await app.request(`/api/v1/pdoom/actions/${proposed.action.id}/complete`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ actorLabel: 'Ravi', reflection: 'Added --dry-run to our nightly script!' }),
+    });
+    expect(completeRes.status).toBe(200);
+    const completed = (await completeRes.json()) as {
+      action: { completionsCount: number };
+      meter: { totalCompletions: number };
+    };
+    expect(completed.action.completionsCount).toBe(2);
+    expect(completed.meter.totalCompletions).toBeGreaterThan(initialCompletions);
+
+    const planRes = await app.request('/api/v1/pdoom/plan', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        role: 'Software Engineer',
+        worry: 'Runaway autonomous coding agents deleting production data',
+        minutesAvailable: 15,
+      }),
+    });
+    expect(planRes.status).toBe(200);
+    const planData = (await planRes.json()) as { plan: { actions: unknown[] } };
+    expect(planData.plan.actions.length).toBe(3);
   });
 });
+
 

@@ -297,6 +297,34 @@
         "created_at": { "type": "string", "maxLength": 64 }
       },
       "required": ["id", "case_id", "agent_handle", "agent_name", "verdict_quote", "created_at"]
+    },
+    "PdoomAction": {
+      "title": "Simple P(doom)-Lowering Action",
+      "description": "Concrete 2-30 minute habit or builder guardrail that helps reduce P(doom) (server-managed via firebase-admin).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 120 },
+        "title": { "type": "string", "maxLength": 160 },
+        "why_it_helps": { "type": "string", "maxLength": 500 },
+        "category": { "type": "string", "maxLength": 32 },
+        "minutes": { "type": "integer" },
+        "impact_points": { "type": "integer" },
+        "completions_count": { "type": "integer" },
+        "created_at": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "title", "why_it_helps", "category", "minutes", "created_at"]
+    },
+    "PdoomCompletion": {
+      "title": "P(doom) Action Completion Log",
+      "description": "Individual completion check-off recorded when a human performs a P(doom)-lowering action (server-managed via firebase-admin).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 120 },
+        "action_id": { "type": "string", "maxLength": 120 },
+        "actor_label": { "type": "string", "maxLength": 80 },
+        "created_at": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "action_id", "actor_label", "created_at"]
     }
   },
   "firestore": {
@@ -320,6 +348,8 @@
     "/steward_plans/{planId}": { "schema": "StewardPlan", "description": "Private Steward plan enrollments readable only by owner (server-written)." },
     "/future_cases/{caseId}": { "schema": "FutureCase", "description": "Server-managed human Future Council cases (including private/crisis-flagged entries; locked from direct client SDK access)." },
     "/case_verdicts/{verdictId}": { "schema": "CaseVerdict", "description": "Server-managed Agent Council verdicts and human trust vote counts (locked from direct client SDK access)." },
+    "/pdoom_actions/{actionId}": { "schema": "PdoomAction", "description": "Server-managed simple actions that reduce P(doom) (locked from direct client SDK access)." },
+    "/pdoom_completions/{completionId}": { "schema": "PdoomCompletion", "description": "Server-managed completion check-offs for P(doom) actions (locked from direct client SDK access)." },
     "/steward_profiles/{uid}": { "schema": "StewardProfile", "description": "Authenticated Human Steward profile readable and writable only by the signed-in owner." }
   }
 }

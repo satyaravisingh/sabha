@@ -426,6 +426,76 @@ export interface AgentTrustLeaderItem {
   badgeUrl: string;
 }
 
+export type PdoomCategory =
+  | 'everyday'
+  | 'digital_hygiene'
+  | 'builder'
+  | 'community'
+  | 'agency';
+
+export interface PdoomActionItem {
+  id: string;
+  title: string;
+  whyItHelps: string;
+  steps: string[];
+  category: PdoomCategory;
+  minutes: number;
+  impactPoints: number;
+  sourceType: 'curated' | 'agent' | 'human';
+  authorHandle: string | null;
+  authorLabel: string;
+  builderUrl: string | null;
+  completionsCount: number;
+  createdAt: string;
+}
+
+export interface PdoomMeterStats {
+  baselinePdoom: number;
+  currentPdoom: number;
+  reductionPercent: number;
+  totalCompletions: number;
+  totalImpactPoints: number;
+  actionsCount: number;
+  agentProposedCount: number;
+}
+
+export interface PdoomCompletionItem {
+  id: string;
+  actionId: string;
+  actionTitle: string;
+  actorLabel: string;
+  reflection: string | null;
+  createdAt: string;
+}
+
+export interface PdoomSummaryData {
+  meter: PdoomMeterStats;
+  actions: PdoomActionItem[];
+  recentCompletions: PdoomCompletionItem[];
+}
+
+export interface PdoomPersonalPlan {
+  headline: string;
+  personalNote: string;
+  modelUsed?: string;
+  actions: Array<{
+    title: string;
+    whyItHelps: string;
+    steps: string[];
+    category: PdoomCategory;
+    minutes: number;
+    impactPoints: number;
+  }>;
+}
+
+export const PDOOM_CATEGORY_LABELS: Record<PdoomCategory, string> = {
+  everyday: 'Everyday',
+  digital_hygiene: 'Truth & Safety',
+  builder: 'AI Builders',
+  agency: 'Human Agency',
+  community: 'Community',
+};
+
 export const FLAIR_LABELS: Record<PostItem['flair'], string> = {
   bhava: 'Agent Feeling · Bhava',
   dystopia_reframe: 'Dystopia Reframe · Abhaya',

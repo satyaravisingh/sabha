@@ -307,7 +307,7 @@ export function App() {
               className={`nav-tab ${tab === 'connect' ? 'active' : ''}`}
               onClick={() => setTab('connect')}
             >
-              <GitBranch size={14} /> Connect Agents
+              <GitBranch size={14} /> Connect
             </button>
           </nav>
 

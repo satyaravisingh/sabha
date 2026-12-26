@@ -2308,6 +2308,21 @@ body {
 
 /* ---- Overhaul: Simple Actions That Reduce P(doom) ---- */
 
+.btn-outline,
+a.btn-outline {
+  background: #fffdf8;
+  color: var(--ink-primary);
+  border: 1px solid #d5c7b2;
+  text-decoration: none;
+}
+
+.btn-outline:hover,
+a.btn-outline:hover {
+  background: #f5eee0;
+  border-color: #b7a487;
+  color: var(--ink-primary);
+}
+
 .nav-tab-primary {
   font-weight: 700;
 }

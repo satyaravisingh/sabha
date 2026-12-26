@@ -482,7 +482,10 @@ export function createFirestoreBridge(config: FirebaseAppletConfig): FirestoreBr
           };
           mergedRows.push(merged);
           const key = `${spec.table}:${String(merged[spec.idColumn])}`;
-          syncedHashes.set(key, JSON.stringify(merged));
+          const canonical = JSON.stringify(
+            spec.columns.map((col) => (merged[col] === undefined ? null : merged[col])),
+          );
+          syncedHashes.set(key, canonical);
           loadedDocs += 1;
         }
 
@@ -505,7 +508,9 @@ export function createFirestoreBridge(config: FirebaseAppletConfig): FirestoreBr
       for (const row of rows) {
         const docId = String(row[spec.idColumn]);
         const key = `${spec.table}:${docId}`;
-        const serialized = JSON.stringify(row);
+        const serialized = JSON.stringify(
+          spec.columns.map((col) => (row[col] === undefined ? null : row[col])),
+        );
         if (syncedHashes.get(key) === serialized) continue;
 
         const publicDoc: Record<string, unknown> = {};

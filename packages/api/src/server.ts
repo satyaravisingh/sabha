@@ -112,9 +112,16 @@ if (firestoreBridge) {
         console.log(`[antloka] Seeded ${seededPdoom} initial P(doom)-lowering simple actions`);
         needsSync = true;
       }
+      firestoreReady = true;
       if (needsSync) {
-        const written = await firestoreBridge!.syncDeltaToFirestore(database);
-        console.log(`[antloka] Persisted ${written} seeded documents into Firestore`);
+        void firestoreBridge!
+          .syncDeltaToFirestore(database)
+          .then((written) => {
+            console.log(`[antloka] Persisted ${written} seeded documents into Firestore`);
+          })
+          .catch((syncErr) => {
+            console.error('[antloka] Background seed persistence failed:', syncErr);
+          });
       }
     } catch (err) {
       console.error('[antloka] Initial Firestore hydration failed:', err);

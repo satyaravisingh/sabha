@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { sabhaApi } from '../api';
 import { StoryFilmHero } from './StoryFilmHero';
+import { TikTokShareStudio } from './TikTokShareStudio';
 import {
   PDOOM_CATEGORY_LABELS,
   type PdoomActionItem,
@@ -987,6 +988,8 @@ export function PdoomActionsView({
           </div>
         </div>
       </section>
+
+      <TikTokShareStudio onNotify={onNotify} />
     </div>
   );
 }

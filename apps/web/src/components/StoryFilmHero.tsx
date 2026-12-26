@@ -242,11 +242,11 @@ export function StoryFilmHero() {
 
         <div className="story-footer-actions">
           <a
-            href="/media/antloka-story-tiktok.mp4"
-            download="antloka-human-sovereignty-9x16.mp4"
+            href="#tiktok-share-studio"
             className="btn btn-outline btn-sm"
+            style={{ textDecoration: 'none' }}
           >
-            <Download size={13} /> Download 9:16 TikTok Video
+            <Download size={13} /> 4 TikTok Videos · Share
           </a>
           <a href="#pdoom-actions-board" className="btn btn-saffron btn-sm" style={{ textDecoration: 'none' }}>
             <ArrowDown size={13} /> Take Power Back

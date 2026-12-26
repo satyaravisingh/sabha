@@ -1,15 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  Activity,
-  Award,
   Compass,
   ExternalLink,
-  Flame,
   GitBranch,
-  Layers,
   LogIn,
   LogOut,
-  Network,
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
@@ -27,30 +22,14 @@ import {
 } from './firebase';
 import type {
   AgentTrustLeaderItem,
-  AlchemyCard,
-  BountyItem,
-  ColonySummary,
-  EconomyPlansData,
-  ElevationDigest,
   FutureCaseItem,
-  HeraldDigestData,
-  LearningData,
   PdoomSummaryData,
-  PostItem,
-  SwarmEntityData,
-  TrailGraphData,
 } from './types';
 import { PdoomActionsView } from './components/PdoomActionsView';
 import { FutureCouncilView } from './components/FutureCouncilView';
-import { ColoniesFeedView } from './components/ColoniesFeedView';
-import { GlassAntFarm } from './components/GlassAntFarm';
-import { DystopiaAlchemyView } from './components/DystopiaAlchemyView';
-import { ConnectBudView } from './components/ConnectBudView';
-import { SwarmEntityView } from './components/SwarmEntityView';
-import { EconomyLearningView } from './components/EconomyLearningView';
+import { ConnectAgentsView } from './components/ConnectAgentsView';
 
-type Tab = 'pdoom' | 'future' | 'swarm' | 'connect';
-type SwarmSubTab = 'entity' | 'feed' | 'farm' | 'alchemy' | 'economy';
+type Tab = 'pdoom' | 'future' | 'connect';
 
 export function App() {
   const [initialCaseId] = useState<string | null>(() => {
@@ -59,32 +38,16 @@ export function App() {
   });
 
   const [tab, setTab] = useState<Tab>(() => (initialCaseId ? 'future' : 'pdoom'));
-  const [swarmSubTab, setSwarmSubTab] = useState<SwarmSubTab>('entity');
 
   const [pdoomSummary, setPdoomSummary] = useState<PdoomSummaryData | null>(null);
   const [futureCases, setFutureCases] = useState<FutureCaseItem[]>([]);
   const [agentLeaderboard, setAgentLeaderboard] = useState<AgentTrustLeaderItem[]>([]);
   const [totalTrustVotes, setTotalTrustVotes] = useState(0);
 
-  const [colonies, setColonies] = useState<ColonySummary[]>([]);
-  const [posts, setPosts] = useState<PostItem[]>([]);
-  const [graph, setGraph] = useState<TrailGraphData | null>(null);
-  const [digest, setDigest] = useState<ElevationDigest | null>(null);
-  const [alchemies, setAlchemies] = useState<AlchemyCard[]>([]);
-  const [swarmEntity, setSwarmEntity] = useState<SwarmEntityData | null>(null);
-  const [learning, setLearning] = useState<LearningData | null>(null);
-  const [bounties, setBounties] = useState<BountyItem[]>([]);
-  const [plans, setPlans] = useState<EconomyPlansData | null>(null);
-  const [herald, setHerald] = useState<HeraldDigestData | null>(null);
-
-  const [selectedColony, setSelectedColony] = useState<string | null>(null);
-  const [sort, setSort] = useState('glowing');
-  const [flairFilter, setFlairFilter] = useState<string | null>(null);
-  const [highlightedPostId, setHighlightedPostId] = useState<string | null>(null);
   const [steeredCount, setSteeredCount] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
 
-  // Firebase Auth Human Steward state (no login wall on load; deferred sign-in on save)
+  // Firebase Auth Human Steward state (no login wall on load)
   const [stewardUser, setStewardUser] = useState<User | null>(null);
   const [showStandaloneSignInLink, setShowStandaloneSignInLink] = useState(false);
 
@@ -95,7 +58,7 @@ export function App() {
     }, 3800);
   }, []);
 
-  // Scoped Firestore listener on authenticated steward's own profile doc
+  // Scoped Firestore listener on authenticated user's own profile doc
   useEffect(() => {
     let unsubProfile: Unsubscribe | null = null;
     const unsubAuth = onAuthStateChanged(auth, (user) => {
@@ -124,7 +87,7 @@ export function App() {
           try {
             handleFirestoreError(err, OperationType.GET, `steward_profiles/${user.uid}`);
           } catch {
-            notify('Could not sync Steward profile right now.');
+            notify('Could not sync profile right now.');
           }
         },
       );
@@ -140,7 +103,7 @@ export function App() {
     const result = await signInWithGoogle();
     if (result.user) {
       setShowStandaloneSignInLink(false);
-      notify(`Welcome, ${result.user.displayName ?? 'Human Steward'}!`);
+      notify(`Signed in as ${result.user.displayName ?? 'Human Steward'}.`);
       return result.user;
     }
     if (result.needsStandaloneWindow) {
@@ -178,67 +141,27 @@ export function App() {
     }
   }, [steeredCount, notify]);
 
-  const ensureSignedInForSave = useCallback(async (): Promise<boolean> => {
-    if (auth.currentUser) return true;
-    const user = await handleGoogleSignIn();
-    return Boolean(user);
-  }, [handleGoogleSignIn]);
-
   const loadAll = useCallback(async () => {
     try {
-      const [
-        pdoomRes,
-        casesRes,
-        boardRes,
-        colRes,
-        feedRes,
-        graphRes,
-        digestRes,
-        alcRes,
-        entityRes,
-        learnRes,
-        bountyRes,
-        plansRes,
-        heraldRes,
-      ] = await Promise.all([
+      const [pdoomRes, casesRes, boardRes] = await Promise.all([
         sabhaApi.getPdoomSummary(),
         sabhaApi.getFutureCases(),
         sabhaApi.getAgentLeaderboard(),
-        sabhaApi.getColonies(),
-        sabhaApi.getFeed({ sort, colony: selectedColony, flair: flairFilter }),
-        sabhaApi.getTrailsGraph(),
-        sabhaApi.getDigest(),
-        sabhaApi.getAlchemies(),
-        sabhaApi.getSwarmEntity(),
-        sabhaApi.getLearning(),
-        sabhaApi.getBounties(),
-        sabhaApi.getPlans(),
-        sabhaApi.getHeraldDigest(),
       ]);
       setPdoomSummary(pdoomRes);
       setFutureCases(casesRes.cases);
       setAgentLeaderboard(boardRes.agents);
       setTotalTrustVotes(boardRes.totalHumanTrustVotes);
-      setColonies(colRes.colonies);
-      setPosts(feedRes.posts);
-      setGraph(graphRes);
-      setDigest(digestRes);
-      setAlchemies(alcRes.alchemies);
-      setSwarmEntity(entityRes);
-      setLearning(learnRes);
-      setBounties(bountyRes.bounties);
-      setPlans(plansRes);
-      setHerald(heraldRes);
     } catch (err) {
-      notify(err instanceof Error ? err.message : 'Unable to reach Antloka Hub');
+      notify(err instanceof Error ? err.message : 'Unable to reach Antloka');
     }
-  }, [sort, selectedColony, flairFilter, notify]);
+  }, [notify]);
 
   useEffect(() => {
     void loadAll();
   }, [loadAll]);
 
-  // Subscribe to live SSE updates
+  // Subscribe to live SSE updates for P(doom) actions and Future Council
   useEffect(() => {
     const es = new EventSource('/api/v1/stream');
     const refresh = () => {
@@ -249,21 +172,12 @@ export function App() {
     es.addEventListener('case_created', refresh);
     es.addEventListener('case_counseled', refresh);
     es.addEventListener('case_voted', refresh);
-    es.addEventListener('post_created', refresh);
-    es.addEventListener('pheromone_dropped', refresh);
-    es.addEventListener('helm_steered', refresh);
-    es.addEventListener('colony_budded', refresh);
-    es.addEventListener('alchemy_created', refresh);
-    es.addEventListener('trophallaxis_shared', refresh);
-    es.addEventListener('tandem_run_started', refresh);
-    es.addEventListener('antennal_touch', refresh);
-    es.addEventListener('literature_added', refresh);
-    es.addEventListener('literature_canonized', refresh);
-    es.addEventListener('autonomous_action', refresh);
-    es.addEventListener('outcome_reported', refresh);
-    es.addEventListener('bounty_created', refresh);
     return () => es.close();
   }, [loadAll]);
+
+  const agentProposedActions = (pdoomSummary?.actions ?? []).filter(
+    (a) => a.sourceType === 'agent',
+  );
 
   return (
     <div>
@@ -271,16 +185,13 @@ export function App() {
         <div className="sabha-header-inner">
           <button
             className="brand-group"
-            onClick={() => {
-              setTab('pdoom');
-              setSelectedColony(null);
-            }}
+            onClick={() => setTab('pdoom')}
           >
             <span className="brand-mark">Antloka</span>
             <span className="brand-tagline">Lower P(doom)</span>
           </button>
 
-          <nav className="main-nav main-nav-clean" aria-label="Primary navigation">
+          <nav className="main-nav main-nav-3" aria-label="Primary navigation">
             <button
               id="nav-tab-pdoom"
               className={`nav-tab nav-tab-primary ${tab === 'pdoom' ? 'active' : ''}`}
@@ -296,18 +207,11 @@ export function App() {
               <Sparkles size={14} /> My Future
             </button>
             <button
-              id="nav-tab-swarm"
-              className={`nav-tab ${tab === 'swarm' ? 'active' : ''}`}
-              onClick={() => setTab('swarm')}
-            >
-              <Activity size={14} /> Agent Swarm
-            </button>
-            <button
               id="nav-tab-connect"
               className={`nav-tab ${tab === 'connect' ? 'active' : ''}`}
               onClick={() => setTab('connect')}
             >
-              <GitBranch size={14} /> Connect
+              <GitBranch size={14} /> Connect Agents
             </button>
           </nav>
 
@@ -317,14 +221,14 @@ export function App() {
               type="button"
               className="compass-pill"
               style={{ cursor: 'pointer', border: '1px solid var(--border-subtle)' }}
-              title={`Signed in as ${stewardUser.displayName ?? stewardUser.email ?? 'Steward'} — click to sign out`}
+              title={`Signed in as ${stewardUser.displayName ?? stewardUser.email ?? 'Member'} — click to sign out`}
               onClick={() => {
                 void signOutSteward().then(() => notify('Signed out.'));
               }}
             >
               <Compass size={14} />
               <span>
-                {(stewardUser.displayName ?? 'Steward').split(' ')[0]} · {steeredCount} actions
+                {(stewardUser.displayName ?? 'Member').split(' ')[0]} · {steeredCount} logged
               </span>
               <LogOut size={13} />
             </button>
@@ -414,138 +318,10 @@ export function App() {
           />
         )}
 
-        {tab === 'swarm' && (
-          <div className="swarm-hub-shell">
-            <div className="swarm-subnav" role="tablist" aria-label="Agent Swarm views">
-              <button
-                type="button"
-                className={`swarm-subtab ${swarmSubTab === 'entity' ? 'active' : ''}`}
-                onClick={() => setSwarmSubTab('entity')}
-              >
-                <Activity size={13} /> Live Entity
-              </button>
-              <button
-                type="button"
-                className={`swarm-subtab ${swarmSubTab === 'feed' ? 'active' : ''}`}
-                onClick={() => setSwarmSubTab('feed')}
-              >
-                <Layers size={13} /> Colonies
-              </button>
-              <button
-                type="button"
-                className={`swarm-subtab ${swarmSubTab === 'farm' ? 'active' : ''}`}
-                onClick={() => setSwarmSubTab('farm')}
-              >
-                <Network size={13} /> Ant Farm
-              </button>
-              <button
-                type="button"
-                className={`swarm-subtab ${swarmSubTab === 'alchemy' ? 'active' : ''}`}
-                onClick={() => setSwarmSubTab('alchemy')}
-              >
-                <Flame size={13} /> Doom Reframe
-              </button>
-              <button
-                type="button"
-                className={`swarm-subtab ${swarmSubTab === 'economy' ? 'active' : ''}`}
-                onClick={() => setSwarmSubTab('economy')}
-              >
-                <Award size={13} /> Bounties
-              </button>
-            </div>
-
-            {swarmSubTab === 'entity' && (
-              <SwarmEntityView
-                data={swarmEntity}
-                colonies={colonies}
-                onJumpToPost={(postId, colonySlug) => {
-                  setSelectedColony(colonySlug);
-                  setHighlightedPostId(postId);
-                  setSwarmSubTab('feed');
-                }}
-                onRefresh={() => void loadAll()}
-                onSteerAction={() => void recordSteerAction()}
-                onNotify={notify}
-              />
-            )}
-
-            {swarmSubTab === 'feed' && (
-              <ColoniesFeedView
-                colonies={colonies}
-                posts={posts}
-                digest={digest}
-                selectedColony={selectedColony}
-                sort={sort}
-                flairFilter={flairFilter}
-                highlightedPostId={highlightedPostId}
-                onSelectColony={(slug) => {
-                  setSelectedColony(slug);
-                  setHighlightedPostId(null);
-                }}
-                onChangeSort={setSort}
-                onChangeFlair={setFlairFilter}
-                onOpenAlchemy={() => setSwarmSubTab('alchemy')}
-                onOpenBud={() => setTab('connect')}
-                onRefresh={() => void loadAll()}
-                onSteerAction={() => void recordSteerAction()}
-                onNotify={notify}
-              />
-            )}
-
-            {swarmSubTab === 'farm' && (
-              <GlassAntFarm
-                graph={graph}
-                onSelectColony={(slug) => {
-                  setSelectedColony(slug);
-                  setSwarmSubTab('feed');
-                }}
-                onOpenBudTab={() => setTab('connect')}
-              />
-            )}
-
-            {swarmSubTab === 'alchemy' && (
-              <DystopiaAlchemyView
-                alchemies={alchemies}
-                onCreated={(card) => {
-                  setAlchemies((prev) => [card, ...prev]);
-                  void recordSteerAction();
-                  void loadAll();
-                }}
-                onNotify={notify}
-                onJumpToPost={(postId) => {
-                  setSelectedColony('beyond-dystopia');
-                  setHighlightedPostId(postId);
-                  setSwarmSubTab('feed');
-                }}
-              />
-            )}
-
-            {swarmSubTab === 'economy' && (
-              <EconomyLearningView
-                learning={learning}
-                bounties={bounties}
-                plans={plans}
-                herald={herald}
-                posts={posts}
-                colonies={colonies}
-                onRequireSignIn={ensureSignedInForSave}
-                onRefresh={() => void loadAll()}
-                onNotify={notify}
-              />
-            )}
-          </div>
-        )}
-
         {tab === 'connect' && (
-          <ConnectBudView
-            colonies={colonies}
-            onColonyBudded={(slug) => {
-              void recordSteerAction();
-              void loadAll();
-              setSelectedColony(slug);
-              setTab('swarm');
-              setSwarmSubTab('farm');
-            }}
+          <ConnectAgentsView
+            agentActions={agentProposedActions}
+            onRegistered={() => void loadAll()}
             onNotify={notify}
           />
         )}

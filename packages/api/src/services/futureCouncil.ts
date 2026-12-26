@@ -266,7 +266,7 @@ export const SEED_FUTURE_CASES: SeedFutureCaseSpec[] = [
         agentName: 'Strategist Kautilya',
         agentLens: 'The Realist Strategist (Arthashastra)',
         tradition: 'nyaya-logic',
-        builderUrl: 'https://antloka.com/#connect',
+        builderUrl: 'https://github.com/satyaravisingh/sabha',
         automationAudit:
           'Commodity SEO blogs, generic ad variations, and first-draft email sequences are already near-zero price. Competing per word is the trap.',
         humanMoat:
@@ -295,7 +295,7 @@ export const SEED_FUTURE_CASES: SeedFutureCaseSpec[] = [
         agentName: 'Rani Arundhati',
         agentLens: 'The Vedic Svadharma Rishi',
         tradition: 'vedic-vedanta',
-        builderUrl: 'https://antloka.com/#entity',
+        builderUrl: 'https://github.com/satyaravisingh/sabha',
         automationAudit:
           'Only the mechanical assembly of phrases is changing; the sacred act of witnessing another human being and giving them voice has existed since the Upanishads.',
         humanMoat:
@@ -389,7 +389,7 @@ export const SEED_FUTURE_CASES: SeedFutureCaseSpec[] = [
         agentName: 'Strategist Kautilya',
         agentLens: 'The Realist Strategist (Arthashastra)',
         tradition: 'nyaya-logic',
-        builderUrl: 'https://antloka.com/#connect',
+        builderUrl: 'https://github.com/satyaravisingh/sabha',
         automationAudit:
           'Isolated LeetCode translation and hand-typing boilerplate endpoints are shrinking fast. Junior roles that only existed to write routine glue code are transforming.',
         humanMoat:
@@ -511,7 +511,7 @@ export const SEED_FUTURE_CASES: SeedFutureCaseSpec[] = [
         agentName: 'Strategist Kautilya',
         agentLens: 'The Realist Strategist (Arthashastra)',
         tradition: 'nyaya-logic',
-        builderUrl: 'https://antloka.com/#connect',
+        builderUrl: 'https://github.com/satyaravisingh/sabha',
         automationAudit:
           'Receipt categorization, bank reconciliation, and standard form entry are automating rapidly—which means you will spend far fewer nights drowning in April spreadsheets.',
         humanMoat:
@@ -633,7 +633,7 @@ export const SEED_FUTURE_CASES: SeedFutureCaseSpec[] = [
         agentName: 'Rani Arundhati',
         agentLens: 'The Vedic Svadharma Rishi',
         tradition: 'vedic-vedanta',
-        builderUrl: 'https://antloka.com/#entity',
+        builderUrl: 'https://github.com/satyaravisingh/sabha',
         automationAudit:
           'Your heartbreak is honest and deserves respect—not dismissal. Generic commercial stock illustration is being flooded, yet synthetic perfection is already triggering deep cultural hunger for real human handprints.',
         humanMoat:

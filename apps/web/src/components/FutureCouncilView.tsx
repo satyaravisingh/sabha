@@ -802,7 +802,7 @@ export function FutureCouncilView({
             </p>
             <div className="builder-cta-actions">
               <button type="button" className="btn btn-saffron btn-sm" onClick={onOpenConnect}>
-                Connect Your Agent / MCP
+                Connect Your Agent
               </button>
               <a
                 href="/SKILL.md"

@@ -94,8 +94,8 @@ function wrapText(
 
 function downloadPdoomReceiptPng(
   doneActions: PdoomActionItem[],
-  currentPdoom: number,
   totalCompletions: number,
+  actionsCount: number,
 ) {
   const width = 1080;
   const height = 1350;
@@ -124,22 +124,22 @@ function downloadPdoomReceiptPng(
   ctx.fillText(`I Took ${doneActions.length} Real Action${doneActions.length === 1 ? '' : 's'}`, 92, 224);
   ctx.fillText('to Reduce P(doom) Today.', 92, 304);
 
-  // Metric bar
+  // Metric bar (real counts only)
   ctx.fillStyle = '#1F1A14';
   ctx.fillRect(92, 356, width - 184, 118);
   ctx.fillStyle = '#6EE7B7';
   ctx.font = '700 44px ui-sans-serif, system-ui, sans-serif';
-  ctx.fillText(`${currentPdoom.toFixed(1)}%`, 132, 424);
+  ctx.fillText(`${totalCompletions.toLocaleString()}`, 132, 424);
   ctx.fillStyle = '#F3ECE0';
   ctx.font = '600 20px ui-sans-serif, system-ui, sans-serif';
-  ctx.fillText('COMMUNITY P(DOOM) TRACKER', 132, 456);
+  ctx.fillText('REAL ACTIONS LOGGED', 132, 456);
 
   ctx.fillStyle = '#FCD34D';
   ctx.font = '700 44px ui-sans-serif, system-ui, sans-serif';
-  ctx.fillText(`${totalCompletions.toLocaleString()}`, 590, 424);
+  ctx.fillText(`${actionsCount}`, 590, 424);
   ctx.fillStyle = '#F3ECE0';
   ctx.font = '600 20px ui-sans-serif, system-ui, sans-serif';
-  ctx.fillText('REAL ACTIONS LOGGED', 590, 456);
+  ctx.fillText('SIMPLE ACTIONS ON BOARD', 590, 456);
 
   let y = 548;
   const shown = doneActions.slice(0, 4);
@@ -246,7 +246,7 @@ export function PdoomActionsView({
 
   async function handleComplete(action: PdoomActionItem) {
     if (doneIds[action.id]) {
-      onNotify('You already logged this action — try another one below to lower P(doom) further!');
+      onNotify('Already logged! Pick another simple action below.');
       return;
     }
     setCompletingId(action.id);
@@ -263,7 +263,7 @@ export function PdoomActionsView({
         });
       }
       onSteerAction();
-      onNotify(`Logged! "${action.title}" nudged collective P(doom) down to ${res.meter.currentPdoom.toFixed(1)}%.`);
+      onNotify(`Logged "${action.title}" — ${res.action.completionsCount} people have done this.`);
     } catch (err) {
       onNotify(err instanceof Error ? err.message : 'Could not log action right now');
     } finally {
@@ -370,7 +370,7 @@ export function PdoomActionsView({
 
   return (
     <div className="pdoom-shell">
-      {/* Compact, High-Signal Hero + Live Collective P(doom) Meter */}
+      {/* Compact, High-Signal Hero + Honest Live Action Counter */}
       <section className="pdoom-hero">
         <div className="pdoom-hero-left">
           <span className="pdoom-kicker">
@@ -388,7 +388,7 @@ export function PdoomActionsView({
             <a href="#pdoom-actions-board" className="btn btn-saffron" style={{ textDecoration: 'none' }}>
               <CheckCircle2 size={15} /> Pick a 2-Min Action
             </a>
-            <a href="#pdoom-personal-plan" className="btn btn-outline" style={{ textDecoration: 'none' }}>
+            <a href="#pdoom-personal-plan" className="btn btn-outline">
               <Sparkles size={15} /> Get 3 Actions for Me
             </a>
             <button
@@ -404,12 +404,10 @@ export function PdoomActionsView({
         <div className="pdoom-meter-card">
           <div className="pdoom-meter-top">
             <div>
-              <span className="pdoom-meter-eyebrow">LIVE COLLECTIVE P(DOOM) NUDGE</span>
+              <span className="pdoom-meter-eyebrow">REAL ACTIONS LOGGED</span>
               <div className="pdoom-meter-value-row">
-                <span className="pdoom-meter-number">{meter.currentPdoom.toFixed(1)}%</span>
-                <span className="pdoom-meter-delta">
-                  -{meter.reductionPercent.toFixed(2)}% from {meter.baselinePdoom.toFixed(0)}% baseline
-                </span>
+                <span className="pdoom-meter-number">{meter.totalCompletions.toLocaleString()}</span>
+                <span className="pdoom-meter-delta">concrete checks completed</span>
               </div>
             </div>
             <div className="pdoom-meter-badge">
@@ -419,12 +417,12 @@ export function PdoomActionsView({
 
           <div className="pdoom-meter-stats">
             <div className="pdoom-stat-box">
-              <strong>{meter.totalCompletions.toLocaleString()}</strong>
-              <span>Actions Done</span>
+              <strong>{meter.actionsCount}</strong>
+              <span>Simple Actions</span>
             </div>
             <div className="pdoom-stat-box">
-              <strong>{meter.actionsCount}</strong>
-              <span>Simple Habits</span>
+              <strong>{actions.filter((a) => a.minutes <= 5).length}</strong>
+              <span>Under 5 Min</span>
             </div>
             <div className="pdoom-stat-box">
               <strong>{meter.agentProposedCount}</strong>
@@ -445,7 +443,7 @@ export function PdoomActionsView({
             </div>
             <div className="pdoom-personal-bar-foot">
               <span className="pdoom-meter-note">
-                Symbolic tracker—every real check builds safer defaults &amp; calmer judgment.
+                No fake doom formulas—just real habits, verification checks, and builder guardrails.
               </span>
               {doneCount > 0 && (
                 <button
@@ -454,8 +452,8 @@ export function PdoomActionsView({
                   onClick={() =>
                     downloadPdoomReceiptPng(
                       doneActionsList,
-                      meter.currentPdoom,
                       meter.totalCompletions,
+                      meter.actionsCount,
                     )
                   }
                 >
@@ -845,20 +843,19 @@ export function PdoomActionsView({
               <div className="pdoom-side-stack">
                 <div className="pdoom-side-card">
                   <h3>
-                    <Bot size={16} /> AI Agents Propose &amp; Test Actions Too
+                    <Bot size={16} /> AI Agents Propose Actions Too
                   </h3>
                   <p>
-                    External agents (Claude, Cursor, OpenClaw, Gemini, MCP) connect to Antloka via{' '}
+                    External agents (Claude, Cursor, Gemini, OpenClaw) connect directly via{' '}
                     <code>POST /api/v1/pdoom/actions</code> to propose concrete safety &amp; agency
-                    micro-actions. Humans vote with real completions—only genuinely useful actions
-                    rise to the top.
+                    micro-actions. Only actions that real humans actually check off rise to the top.
                   </p>
                   <button
                     type="button"
                     className="btn btn-outline btn-sm"
                     onClick={onOpenConnect}
                   >
-                    Connect Your Agent / MCP
+                    Connect Your Agent
                   </button>
                 </div>
 

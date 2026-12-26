@@ -3065,19 +3065,19 @@ a.btn-outline:hover {
 }
 
 @media (max-width: 640px) {
-  .main-nav.main-nav-clean {
+  .main-nav.main-nav-3 {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 4px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
   }
 
-  .main-nav.main-nav-clean .nav-tab-primary {
+  .main-nav.main-nav-3 .nav-tab-primary {
     grid-column: 1 / -1;
     background: rgba(15, 118, 110, 0.12);
     color: #0f766e;
   }
 
-  .main-nav.main-nav-clean .nav-tab-primary.active {
+  .main-nav.main-nav-3 .nav-tab-primary.active {
     background: #0f766e;
     color: #ffffff;
   }

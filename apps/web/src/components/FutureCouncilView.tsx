@@ -22,6 +22,7 @@ import type {
   FutureCaseItem,
 } from '../types';
 import { TRADITION_LABELS } from '../types';
+import { drawAntlokaLogoSeal, drawAntlokaWatermarkPill } from '../lib/drawAntlokaWatermark';
 
 interface Props {
   cases: FutureCaseItem[];
@@ -126,10 +127,17 @@ function downloadVerdictCardPng(
   ctx.lineWidth = isStory ? 4 : 3;
   ctx.strokeRect(pad, pad, width - pad * 2, height - pad * 2);
 
-  // Top header pill
+  // Top header pill + Antloka Sovereign Queen Logo Seal
+  const hdrLogoSize = isStory ? 56 : 40;
+  const hdrLogoY = pad + (isStory ? 44 : 26);
+  drawAntlokaLogoSeal(ctx, pad + 38, hdrLogoY, hdrLogoSize);
   ctx.fillStyle = '#B45309';
-  ctx.font = `700 ${isStory ? 28 : 20}px ui-sans-serif, system-ui, sans-serif`;
-  ctx.fillText('ANTLOKA · THE AGENT COUNCIL OF YOUR FUTURE', pad + 38, pad + (isStory ? 84 : 56));
+  ctx.font = `700 ${isStory ? 24 : 18}px ui-sans-serif, system-ui, sans-serif`;
+  ctx.fillText(
+    'ANTLOKA · WAR ROOM FUTURE VERDICT',
+    pad + 38 + hdrLogoSize + (isStory ? 16 : 12),
+    hdrLogoY + (isStory ? 37 : 27),
+  );
 
   // Moat Score badge top-right
   const badgeW = isStory ? 260 : 210;
@@ -232,23 +240,22 @@ function downloadVerdictCardPng(
     }
   }
 
-  // Footer CTA
-  const footerY = height - pad - (isStory ? 62 : 34);
+  // Footer CTA + Antloka Watermark Logo Pill
+  const footerY = height - pad - (isStory ? 66 : 38);
   ctx.fillStyle = '#6B5843';
-  ctx.font = `600 ${isStory ? 28 : 18}px ui-sans-serif, system-ui, sans-serif`;
+  ctx.font = `600 ${isStory ? 26 : 18}px ui-sans-serif, system-ui, sans-serif`;
   ctx.fillText(
     `Counseled by ${topVerdict.agentName} + ${Math.max(1, futureCase.verdicts.length - 1)} AI Agents`,
     pad + 38,
-    footerY - (isStory ? 40 : 0),
+    footerY - (isStory ? 44 : 0),
   );
-  ctx.fillStyle = '#B45309';
-  ctx.font = `700 ${isStory ? 32 : 20}px ui-sans-serif, system-ui, sans-serif`;
   if (isStory) {
-    ctx.fillText('Ask the Council about your future → antloka.com', pad + 38, footerY + 6);
+    ctx.fillStyle = '#B45309';
+    ctx.font = `700 30px ui-sans-serif, system-ui, sans-serif`;
+    ctx.fillText('Ask the Council →', pad + 38, footerY + 12);
+    drawAntlokaWatermarkPill(ctx, width - pad - 38, footerY + 2, 62);
   } else {
-    ctx.textAlign = 'right';
-    ctx.fillText('Get yours free at antloka.com', width - pad - 38, footerY);
-    ctx.textAlign = 'left';
+    drawAntlokaWatermarkPill(ctx, width - pad - 38, footerY - 4, 46);
   }
 
   const link = document.createElement('a');

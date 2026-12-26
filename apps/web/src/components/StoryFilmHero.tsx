@@ -146,7 +146,7 @@ export function StoryFilmHero() {
         <video
           ref={videoRef}
           className="story-video"
-          src="/media/antloka-story.mp4?v=2"
+          src="/media/antloka-story.mp4?v=3"
           poster="/media/antloka-story-poster.jpg?v=2"
           autoPlay
           muted={muted}

@@ -34,7 +34,7 @@ const TIKTOK_EPISODES: TikTokEpisode[] = [
     duration: '1:19',
     title: 'How Ant Colonies Decentralize — And How We Become Queens & Kings',
     hook: 'With studio voiceover: how ant colonies form around one queen, bud into sister colonies, and why every human becomes an Ant Queen or King in the AI age.',
-    videoUrl: '/media/antloka-story-tiktok.mp4?v=2',
+    videoUrl: '/media/antloka-story-tiktok.mp4?v=3',
     downloadName: 'antloka-ep1-queens-and-kings-narrated-9x16.mp4',
     posterUrl: '/media/tiktok-poster-ep1.jpg',
     caption:
@@ -51,7 +51,7 @@ const TIKTOK_EPISODES: TikTokEpisode[] = [
     duration: '0:18',
     title: 'Everyone Says AI Killed SaaS. They Forgot One Law.',
     hook: 'Big models clone features in 10 minutes—never human trust, workflows, or owned distribution.',
-    videoUrl: '/media/tiktok-founders-moat.mp4',
+    videoUrl: '/media/tiktok-founders-moat.mp4?v=3',
     downloadName: 'antloka-ep2-saas-founders-moat-9x16.mp4',
     posterUrl: '/media/tiktok-poster-ep2.jpg',
     caption:
@@ -68,7 +68,7 @@ const TIKTOK_EPISODES: TikTokEpisode[] = [
     duration: '0:18',
     title: 'Feeds Are 90% AI Slop. Why Real Humans 10x Next.',
     hook: 'When synthetic content hits zero cost, verified human voice and owned audiences become luxury goods.',
-    videoUrl: '/media/tiktok-creators-slop.mp4',
+    videoUrl: '/media/tiktok-creators-slop.mp4?v=3',
     downloadName: 'antloka-ep3-creators-beat-slop-9x16.mp4',
     posterUrl: '/media/tiktok-poster-ep3.jpg',
     caption:
@@ -85,7 +85,7 @@ const TIKTOK_EPISODES: TikTokEpisode[] = [
     duration: '0:18',
     title: 'How Humans Take Power Back in 5 Minutes',
     hook: 'Stop doomscrolling AI panic. 3 real moves you can finish before tonight.',
-    videoUrl: '/media/tiktok-5min-protocol.mp4',
+    videoUrl: '/media/tiktok-5min-protocol.mp4?v=3',
     downloadName: 'antloka-ep4-5min-sovereignty-9x16.mp4',
     posterUrl: '/media/tiktok-poster-ep4.jpg',
     caption:

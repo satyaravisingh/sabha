@@ -18,6 +18,7 @@ import {
 import { sabhaApi } from '../api';
 import { StoryFilmHero } from './StoryFilmHero';
 import { TikTokShareStudio } from './TikTokShareStudio';
+import { drawAntlokaLogoSeal, drawAntlokaWatermarkPill } from '../lib/drawAntlokaWatermark';
 import {
   PDOOM_CATEGORY_LABELS,
   type PdoomActionItem,
@@ -131,10 +132,17 @@ function downloadSovereigntyCardPng(
   ctx.lineWidth = isVertical ? 5 : 3;
   ctx.strokeRect(pad, pad, width - pad * 2, height - pad * 2);
 
-  // Header brand
+  // Header brand + Antloka Sovereign Queen Logo Seal
+  const hdrLogoSize = isVertical ? 56 : 40;
+  const hdrLogoY = pad + (isVertical ? 44 : 24);
+  drawAntlokaLogoSeal(ctx, pad + 40, hdrLogoY, hdrLogoSize);
   ctx.fillStyle = '#0D6E5B';
-  ctx.font = `700 ${isVertical ? 28 : 20}px ui-sans-serif, system-ui, sans-serif`;
-  ctx.fillText('ANTLOKA · HUMAN AI SOVEREIGNTY', pad + 40, pad + (isVertical ? 84 : 52));
+  ctx.font = `700 ${isVertical ? 26 : 19}px ui-sans-serif, system-ui, sans-serif`;
+  ctx.fillText(
+    'ANTLOKA · HUMAN AI SOVEREIGNTY',
+    pad + 40 + hdrLogoSize + (isVertical ? 18 : 12),
+    hdrLogoY + (isVertical ? 37 : 27),
+  );
 
   // Level badge top-right
   const badgeW = isVertical ? 320 : 250;
@@ -202,24 +210,23 @@ function downloadSovereigntyCardPng(
     y += cardH + (isVertical ? 26 : 16);
   }
 
-  // Footer CTA
-  const footY = height - pad - (isVertical ? 94 : 36);
+  // Footer CTA + Watermark Logo Pill
+  const footY = height - pad - (isVertical ? 94 : 40);
   ctx.fillStyle = '#5C4F40';
-  ctx.font = `600 ${isVertical ? 28 : 18}px ui-sans-serif, system-ui, sans-serif`;
+  ctx.font = `600 ${isVertical ? 26 : 18}px ui-sans-serif, system-ui, sans-serif`;
   ctx.fillText(
     `${totalCompletions.toLocaleString()} real actions logged by founders, creators & humans`,
     pad + 40,
-    footY - (isVertical ? 46 : 0),
+    footY - (isVertical ? 48 : 0),
   );
 
-  ctx.fillStyle = '#C85A17';
-  ctx.font = `700 ${isVertical ? 38 : 22}px ui-sans-serif, system-ui, sans-serif`;
   if (isVertical) {
-    ctx.fillText('Take the power back → antloka.com', pad + 40, footY + 12);
+    ctx.fillStyle = '#C85A17';
+    ctx.font = `700 32px ui-sans-serif, system-ui, sans-serif`;
+    ctx.fillText('Take the power back →', pad + 40, footY + 14);
+    drawAntlokaWatermarkPill(ctx, width - pad - 40, footY + 2, 62);
   } else {
-    ctx.textAlign = 'right';
-    ctx.fillText('Take the power back → antloka.com', width - pad - 40, footY);
-    ctx.textAlign = 'left';
+    drawAntlokaWatermarkPill(ctx, width - pad - 40, footY - 4, 46);
   }
 
   const link = document.createElement('a');

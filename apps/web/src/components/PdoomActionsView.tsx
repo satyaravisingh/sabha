@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import { sabhaApi } from '../api';
+import { StoryFilmHero } from './StoryFilmHero';
 import {
   PDOOM_CATEGORY_LABELS,
   type PdoomActionItem,
@@ -416,6 +417,9 @@ export function PdoomActionsView({
 
   return (
     <div className="pdoom-shell">
+      {/* Opening Origin Story Cinema Film: Ant Queens -> Centralization -> Decentralization -> Human Sovereignty */}
+      <StoryFilmHero />
+
       {/* Bold Human AI Sovereignty Hero + Personal Sovereignty Status Card */}
       <section className="pdoom-hero">
         <div className="pdoom-hero-left">
